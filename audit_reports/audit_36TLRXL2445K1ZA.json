@@ -1,0 +1,22 @@
+{
+  "entity_gstin": "36TLRXL2445K1ZA",
+  "shell_probability": 0.6455,
+  "rank": 1,
+  "company_name": "Trading_Shell_032",
+  "capital_lakhs": 3.31,
+  "employee_count": 2,
+  "compliance_score": 3.7,
+  "ground_truth_is_shell": 1,
+  "top_influential_edges": [
+    2880,
+    2883,
+    521,
+    522
+  ],
+  "top_edge_importance": [
+    0.2276441901922226,
+    0.22466464340686798,
+    0.14258995652198792,
+    0.13971483707427979
+  ]
+}

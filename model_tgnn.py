@@ -34,12 +34,15 @@ class BochnerTimeEncoder(nn.Module):
     ----------
     d_t : int
         Output dimension (must be even).  Default = 64.
+    disabled : bool
+        If True, outputs a neutral zero-vector of shape (..., d_t) for ablations.
     """
 
-    def __init__(self, d_t: int = 64):
+    def __init__(self, d_t: int = 64, disabled: bool = False):
         super().__init__()
         assert d_t % 2 == 0, "d_t must be even for cos/sin pairs."
         self.d_t = d_t
+        self.disabled = disabled
         # Learnable frequencies ω  ∈ ℝ^{d_t/2}
         self.omega = nn.Parameter(torch.randn(d_t // 2))
 
@@ -54,6 +57,11 @@ class BochnerTimeEncoder(nn.Module):
         -------
         Tensor of shape (..., d_t)
         """
+        if self.disabled:
+            # Documented neutral zero representation for ablation without time encoding
+            out_shape = list(tau.shape) + [self.d_t]
+            return torch.zeros(out_shape, device=tau.device, dtype=torch.float32)
+
         # tau: (...,) → (..., 1) so we can broadcast with omega (d_t/2,)
         tau = tau.unsqueeze(-1)                          # (..., 1)
         angles = tau * self.omega                        # (..., d_t/2)
@@ -124,9 +132,9 @@ class DirectionalMessageMLP(nn.Module):
 # ─────────────────────────────────────────────────────────────────────────────
 class NodeMemory(nn.Module):
     """
-    Maintains per-node dynamic state vectors s_i(t) updated via a GRU:
+    Maintains per-node dynamic state vectors s_i(t) updated via a GRU or Linear projection:
 
-        s_i(t) = GRU( m̄_i(t),  s_i(t⁻) )
+        s_i(t) = GRU( m̄_i(t),  s_i(t⁻) )   [or Linear( m̄_i(t) ) in ablation]
 
     where m̄_i(t) is the aggregated incoming message.
 
@@ -134,15 +142,20 @@ class NodeMemory(nn.Module):
     ----------
     n_nodes  : int  – total number of nodes in the graph
     mem_dim  : int  – dimension of each memory vector
-    msg_dim  : int  – incoming message dimension (GRU input)
+    msg_dim  : int  – incoming message dimension (GRU / Linear input)
+    use_gru  : bool – if False, replaces GRUCell with Linear projection (no recurrent memory)
     """
 
-    def __init__(self, n_nodes: int, mem_dim: int, msg_dim: int):
+    def __init__(self, n_nodes: int, mem_dim: int, msg_dim: int, use_gru: bool = True):
         super().__init__()
         self.n_nodes = n_nodes
         self.mem_dim = mem_dim
-        # GRU cell: input = aggregated message, hidden = current state
-        self.gru_cell = nn.GRUCell(input_size=msg_dim, hidden_size=mem_dim)
+        self.msg_dim = msg_dim
+        self.use_gru = use_gru
+        if use_gru:
+            self.gru_cell = nn.GRUCell(input_size=msg_dim, hidden_size=mem_dim)
+        else:
+            self.gru_cell = nn.Linear(in_features=msg_dim, out_features=mem_dim)
         # Raw memory buffer – NOT a parameter (maintained as a running state)
         self.register_buffer("memory", torch.zeros(n_nodes, mem_dim))
         self.register_buffer("last_update", torch.zeros(n_nodes))  # epoch secs
@@ -162,16 +175,53 @@ class NodeMemory(nn.Module):
         ----------
         node_ids : (B,)  – node indices to update
         messages : (B, msg_dim) – aggregated messages
-        t        : (B,)  – current timestamps (epoch seconds)
+        t        : (B,) or scalar – current timestamps (epoch seconds)
         """
-        # Get previous hidden state for these nodes
-        h_prev = self.memory[node_ids]          # (B, mem_dim)
-        h_new  = self.gru_cell(messages, h_prev) # (B, mem_dim)
+        if node_ids.numel() == 0:
+            return
+
+        # Ensure device compatibility
+        if messages.device != self.memory.device:
+            messages = messages.to(self.memory.device)
+
+        # 1. When updater is nn.GRUCell: call with message tensor and previous hidden state
+        # 2. When ablation uses nn.Linear: call with message tensor only
+        if isinstance(self.gru_cell, nn.GRUCell):
+            h_prev = self.memory[node_ids]          # (B, mem_dim)
+            h_new  = self.gru_cell(messages, h_prev) # (B, mem_dim)
+        elif isinstance(self.gru_cell, nn.Linear):
+            h_new  = self.gru_cell(messages)         # (B, mem_dim)
+        else:
+            # Fallback for arbitrary module
+            try:
+                h_prev = self.memory[node_ids]
+                h_new  = self.gru_cell(messages, h_prev)
+            except TypeError:
+                h_new  = self.gru_cell(messages)
+
+        # 3. Ensure resulting memory tensor has the expected shape and dimension
+        assert h_new.shape == (len(node_ids), self.mem_dim), (
+            f"Memory update shape mismatch: expected ({len(node_ids)}, {self.mem_dim}), "
+            f"got {h_new.shape}"
+        )
+
+        # 4. Verify device and dtype consistency
+        h_new = h_new.to(device=self.memory.device, dtype=self.memory.dtype)
 
         # Scatter update back to memory buffer (detached to prevent backprop through time)
         self.memory = self.memory.clone()
         self.memory[node_ids] = h_new.detach()
-        self.last_update[node_ids] = t.detach()
+
+        # Handle scalar or 1D timestamp
+        if t.dim() == 0:
+            t_exp = t.expand(len(node_ids))
+        elif len(t) != len(node_ids):
+            t_exp = t.float().mean().expand(len(node_ids))
+        else:
+            t_exp = t
+        self.last_update[node_ids] = t_exp.detach().to(
+            device=self.last_update.device, dtype=self.last_update.dtype
+        )
 
     def get_last_update(self, node_ids: torch.Tensor) -> torch.Tensor:
         """Return last-update timestamps for given nodes."""
@@ -321,13 +371,18 @@ class TGNN(nn.Module):
         emb_dim: int    = 64,
         dropout: float  = 0.2,
         n_layers: int   = 2,
+        use_gru: bool   = True,
+        disable_time_enc: bool = False,
     ):
         super().__init__()
+        self.n_nodes   = n_nodes
         self.mem_dim   = mem_dim
         self.time_dim  = time_dim
         self.msg_dim   = msg_dim
         self.emb_dim   = emb_dim
         self.n_layers  = n_layers
+        self.use_gru   = use_gru
+        self.disable_time_enc = disable_time_enc
 
         # — Static node feature projection ————————————————
         self.node_proj = nn.Sequential(
@@ -337,10 +392,10 @@ class TGNN(nn.Module):
         )
 
         # — Time encoder ——————————————————————————————————
-        self.time_enc = BochnerTimeEncoder(time_dim)
+        self.time_enc = BochnerTimeEncoder(time_dim, disabled=disable_time_enc)
 
         # — Node memory module ————————————————————————————
-        self.memory = NodeMemory(n_nodes, mem_dim, msg_dim)
+        self.memory = NodeMemory(n_nodes, mem_dim, msg_dim, use_gru=use_gru)
 
         # — Directional message MLPs ———————————————————————
         self.msg_mlp = DirectionalMessageMLP(
@@ -527,7 +582,7 @@ class FocalLoss(nn.Module):
     FL(p_t) = -α_t (1 - p_t)^γ log(p_t)
     """
 
-    def __init__(self, alpha: float = 0.25, gamma: float = 2.0, reduction: str = "mean"):
+    def __init__(self, alpha: float = 0.75, gamma: float = 2.0, reduction: str = "mean"):
         super().__init__()
         self.alpha = alpha
         self.gamma = gamma
@@ -544,11 +599,14 @@ class FocalLoss(nn.Module):
 
 class CycleConservationLoss(nn.Module):
     """
-    Penalises closed circular loops where:
+    Penalises closed circular trading loops where:
       - Value addition is near zero  (|Σ_in - Σ_out| ≈ 0)
       - Execution time is short      (cycle_duration ≤ threshold in seconds)
 
-    Loss = E_C [ sigmoid(logit_avg) · exp(-|val_net| / scale) · (t_last - t_first ≤ τ_max) ]
+    When a candidate cycle exhibits near-zero value addition and rapid closure,
+    the model is penalized if it predicts low fraud probability:
+        Loss = E_C [ BCE(logits_c, 1) · val_pen · speed_pen ]
+    This ensures that suspicious rapid cycles produce gradients that INCREASE fraud logits.
     """
 
     def __init__(self, tau_max_hours: float = 6.0, val_scale: float = 1e5):
@@ -564,8 +622,8 @@ class CycleConservationLoss(nn.Module):
         cycle_ids:         torch.Tensor,   # (E_cycle,)   – integer cycle membership id
     ) -> torch.Tensor:
         if cycle_edge_logits.numel() == 0:
-            return torch.tensor(0.0, requires_grad=True, device=cycle_edge_logits.device
-                                if cycle_edge_logits.numel() > 0 else torch.device("cpu"))
+            dev = cycle_edge_logits.device if cycle_edge_logits.numel() > 0 else torch.device("cpu")
+            return torch.tensor(0.0, requires_grad=True, device=dev)
 
         unique_cycles = cycle_ids.unique()
         losses = []
@@ -575,49 +633,60 @@ class CycleConservationLoss(nn.Module):
             amounts_c  = cycle_amounts[mask]         # (k,)
             ts_c       = cycle_ts[mask]              # (k,)
 
-            # Mean fraud probability for the cycle
-            p_fraud = torch.sigmoid(logits_c).mean()
+            if logits_c.numel() < 2:
+                continue
 
-            # Value-addition conservation (near-zero = suspicious)
-            val_in  = amounts_c.sum()
+            # Value-addition conservation (near-zero difference = highly suspicious circular trading)
             val_net = amounts_c[1:] - amounts_c[:-1]
             val_pen = torch.exp(-val_net.abs().mean() / self.val_scale)
 
-            # Fast execution penalty
+            # Fast execution indicator (duration under tau_max)
             duration   = ts_c.max() - ts_c.min() + 1e-6
             speed_pen  = (duration <= self.tau_max).float()
 
-            cycle_loss = p_fraud * val_pen * speed_pen
+            # Differentiable BCE loss towards label 1 for suspicious circular cycles
+            target_ones = torch.ones_like(logits_c)
+            bce_cycle = F.binary_cross_entropy_with_logits(logits_c, target_ones)
+
+            cycle_loss = bce_cycle * val_pen * speed_pen
             losses.append(cycle_loss)
 
-        return torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
+        return torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True, device=cycle_edge_logits.device)
 
 
 class MultiTaskLoss(nn.Module):
     """
     L_total = λ1·L_node + λ2·L_edge + λ3·L_cycle + λ4·‖Θ‖²
 
-    Default λ weighting follows paper recommendations.
+    Multi-task loss combining:
+      - Class-weighted BCE for node shell-company classification
+      - Class-weighted BCE (or Focal Loss) for edge fake-invoice classification
+      - Differentiable circular trading conservation loss
+      - Explicit L2 parameter regularisation (optional if optimizer handles weight decay)
     """
 
     def __init__(
         self,
-        pos_weight_node: float = 12.0,  # ≈ 1000/80 imbalance ratio
+        pos_weight_node: float = 12.5,  # ≈ 1000/80 imbalance ratio
+        pos_weight_edge: float = 40.0,  # dynamic or empirical edge imbalance
         lambda1: float = 1.0,
         lambda2: float = 1.0,
         lambda3: float = 0.5,
         lambda4: float = 1e-4,
+        use_focal: bool = False,
     ):
         super().__init__()
         self.lambda1 = lambda1
         self.lambda2 = lambda2
         self.lambda3 = lambda3
         self.lambda4 = lambda4
+        self.use_focal = use_focal
 
-        self.focal      = FocalLoss(alpha=0.25, gamma=2.0)
+        self.focal      = FocalLoss(alpha=0.75, gamma=2.0)
         self.cycle_loss = CycleConservationLoss()
-        # pos_weight as a buffer so it moves with .to(device)
-        self.register_buffer("pos_weight", torch.tensor([pos_weight_node]))
+        # pos_weight as buffers so they move with .to(device)
+        self.register_buffer("pos_weight_node", torch.tensor([pos_weight_node], dtype=torch.float32))
+        self.register_buffer("pos_weight_edge", torch.tensor([pos_weight_edge], dtype=torch.float32))
 
     def forward(
         self,
@@ -625,30 +694,49 @@ class MultiTaskLoss(nn.Module):
         y_node:       torch.Tensor,   # (N,) int
         logit_edge:   torch.Tensor,   # (E,)
         y_edge:       torch.Tensor,   # (E,) int
-        model:        nn.Module,
+        model:        nn.Module = None,
         # Optional cycle-specific tensors
         cycle_logits: torch.Tensor  = None,
         cycle_amounts: torch.Tensor = None,
         cycle_ts:     torch.Tensor  = None,
         cycle_ids:    torch.Tensor  = None,
+        # Optional node mask to train exclusively on training nodes (prevent leakage)
+        node_mask:    torch.Tensor  = None,
     ) -> dict:
         # ── Node loss (Weighted BCE) ───────────────────────
-        l_node = F.binary_cross_entropy_with_logits(
-            logit_node, y_node.float(), pos_weight=self.pos_weight
-        )
+        if node_mask is not None:
+            l_node = F.binary_cross_entropy_with_logits(
+                logit_node[node_mask],
+                y_node[node_mask].float(),
+                pos_weight=self.pos_weight_node,
+            )
+        else:
+            l_node = F.binary_cross_entropy_with_logits(
+                logit_node, y_node.float(), pos_weight=self.pos_weight_node
+            )
 
-        # ── Edge loss (Focal) ──────────────────────────────
-        l_edge = self.focal(logit_edge, y_edge) if logit_edge.numel() > 0 \
-                 else torch.tensor(0.0, device=logit_node.device)
+        # ── Edge loss (Weighted BCE or Focal) ──────────────
+        if logit_edge.numel() > 0:
+            if self.use_focal:
+                l_edge = self.focal(logit_edge, y_edge)
+            else:
+                l_edge = F.binary_cross_entropy_with_logits(
+                    logit_edge, y_edge.float(), pos_weight=self.pos_weight_edge
+                )
+        else:
+            l_edge = torch.tensor(0.0, device=logit_node.device)
 
         # ── Cycle conservation loss ────────────────────────
-        if cycle_logits is not None and cycle_logits.numel() > 0:
+        if self.lambda3 > 0 and cycle_logits is not None and cycle_logits.numel() > 0:
             l_cycle = self.cycle_loss(cycle_logits, cycle_amounts, cycle_ts, cycle_ids)
         else:
             l_cycle = torch.tensor(0.0, device=logit_node.device)
 
         # ── L2 regularisation ──────────────────────────────
-        l2 = sum(p.pow(2).sum() for p in model.parameters() if p.requires_grad)
+        if self.lambda4 > 0 and model is not None:
+            l2 = sum(p.pow(2).sum() for p in model.parameters() if p.requires_grad)
+        else:
+            l2 = torch.tensor(0.0, device=logit_node.device)
 
         total = (
             self.lambda1 * l_node
@@ -664,3 +752,4 @@ class MultiTaskLoss(nn.Module):
             "cycle": l_cycle,
             "l2":    l2,
         }
+

@@ -1,0 +1,183 @@
+{
+  "benchmark_edge": {
+    "rule_based": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0,
+      "ap": 1.0,
+      "loop_recall": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 1010,
+        "fp": 0,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.0003729901960785391
+    },
+    "xgboost": {
+      "precision": 0.9090909090909091,
+      "recall": 1.0,
+      "f1": 0.9523809523809523,
+      "auc": 0.9995049504950495,
+      "ap": 0.9090909090909091,
+      "loop_recall": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 1009,
+        "fp": 1,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.006485019607842056
+    },
+    "static_gcn": {
+      "precision": 0.5263157894736842,
+      "recall": 1.0,
+      "f1": 0.6896551724137931,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 1001,
+        "fp": 9,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.015359446078430856
+    },
+    "static_gat": {
+      "precision": 0.7142857142857143,
+      "recall": 1.0,
+      "f1": 0.8333333333333334,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 1006,
+        "fp": 4,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.015077730392157068
+    },
+    "tgnn_ours": {
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "f1": 0.9090909090909091,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.33,
+      "confusion_matrix": {
+        "tn": 1008,
+        "fp": 2,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.18010050000000052
+    }
+  },
+  "tgnn_node_shell": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "auc": 1.0,
+    "ap": 1.0,
+    "loop_recall": 1.0,
+    "threshold": 0.5,
+    "confusion_matrix": {
+      "tn": 150,
+      "fp": 0,
+      "fn": 0,
+      "tp": 12
+    }
+  },
+  "ablation_study": {
+    "full": {
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "f1": 0.9090909090909091,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.33,
+      "confusion_matrix": {
+        "tn": 1008,
+        "fp": 2,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.18010050000000052
+    },
+    "no_bochner": {
+      "precision": 0.2777777777777778,
+      "recall": 1.0,
+      "f1": 0.43478260869565216,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 984,
+        "fp": 26,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.10732079411764675
+    },
+    "no_gru": {
+      "precision": 0.29411764705882354,
+      "recall": 1.0,
+      "f1": 0.45454545454545453,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.5,
+      "confusion_matrix": {
+        "tn": 986,
+        "fp": 24,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.10581775000000104
+    },
+    "no_cycle_loss": {
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "f1": 0.8,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.27,
+      "confusion_matrix": {
+        "tn": 1005,
+        "fp": 5,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.10118861274509852
+    },
+    "no_admin_feats": {
+      "precision": 0.19230769230769232,
+      "recall": 1.0,
+      "f1": 0.3225806451612903,
+      "auc": 1.0,
+      "ap": 0.9999999999999999,
+      "loop_recall": 1.0,
+      "threshold": 0.28,
+      "confusion_matrix": {
+        "tn": 968,
+        "fp": 42,
+        "fn": 0,
+        "tp": 10
+      },
+      "latency_ms": 0.19729086274509758
+    }
+  },
+  "split_protocol": "defensible_chronological",
+  "calibrated_threshold": 0.33
+}

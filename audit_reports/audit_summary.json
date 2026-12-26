@@ -1,0 +1,155 @@
+{
+  "total_flagged": 76,
+  "top_suspects": [
+    {
+      "rank": 1,
+      "gstin": "36TLRXL2445K1ZA",
+      "company_name": "Trading_Shell_032",
+      "shell_prob": 0.6455,
+      "capital": 3.31,
+      "employees": 2,
+      "compliance": 3.7,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 2,
+      "gstin": "06CJJCI2139P1Z7",
+      "company_name": "Trading_Shell_050",
+      "shell_prob": 0.6429,
+      "capital": 2.64,
+      "employees": 3,
+      "compliance": 3.0,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 3,
+      "gstin": "06NIFEI9185X1Z7",
+      "company_name": "Trading_Shell_058",
+      "shell_prob": 0.6427,
+      "capital": 3.16,
+      "employees": 2,
+      "compliance": 4.5,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 4,
+      "gstin": "06PBJMM7606O1ZE",
+      "company_name": "Trading_Shell_034",
+      "shell_prob": 0.6426,
+      "capital": 3.7,
+      "employees": 2,
+      "compliance": 2.4,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 5,
+      "gstin": "27TUGPL3338O1ZA",
+      "company_name": "Trading_Shell_001",
+      "shell_prob": 0.6419,
+      "capital": 3.31,
+      "employees": 3,
+      "compliance": 4.3,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 6,
+      "gstin": "29YNFQI8190A1ZE",
+      "company_name": "Trading_Shell_003",
+      "shell_prob": 0.6419,
+      "capital": 2.32,
+      "employees": 1,
+      "compliance": 3.5,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 7,
+      "gstin": "33AXRAA1957M1ZD",
+      "company_name": "Trading_Shell_005",
+      "shell_prob": 0.6419,
+      "capital": 2.7,
+      "employees": 1,
+      "compliance": 3.9,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 8,
+      "gstin": "09PIZLX3509O1Z9",
+      "company_name": "Trading_Shell_007",
+      "shell_prob": 0.6419,
+      "capital": 3.64,
+      "employees": 1,
+      "compliance": 2.4,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 9,
+      "gstin": "29ZKGET8073Z1Z5",
+      "company_name": "Trading_Shell_008",
+      "shell_prob": 0.6419,
+      "capital": 1.43,
+      "employees": 2,
+      "compliance": 3.0,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 10,
+      "gstin": "06ZDQFK7844O1ZC",
+      "company_name": "Trading_Shell_009",
+      "shell_prob": 0.6419,
+      "capital": 2.36,
+      "employees": 2,
+      "compliance": 3.2,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 11,
+      "gstin": "24JHKMO8410J1ZF",
+      "company_name": "Trading_Shell_011",
+      "shell_prob": 0.6419,
+      "capital": 3.5,
+      "employees": 3,
+      "compliance": 3.0,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 12,
+      "gstin": "36UQOUD6185O1Z4",
+      "company_name": "Trading_Shell_013",
+      "shell_prob": 0.6419,
+      "capital": 3.6,
+      "employees": 1,
+      "compliance": 3.9,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 13,
+      "gstin": "33PTNQA2590Z1Z2",
+      "company_name": "Trading_Shell_014",
+      "shell_prob": 0.6419,
+      "capital": 1.26,
+      "employees": 1,
+      "compliance": 4.3,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 14,
+      "gstin": "33WIXFD4489J1ZE",
+      "company_name": "Trading_Shell_015",
+      "shell_prob": 0.6419,
+      "capital": 1.2,
+      "employees": 3,
+      "compliance": 4.3,
+      "risk_verdict": "SUSPICIOUS"
+    },
+    {
+      "rank": 15,
+      "gstin": "36IICJE5916V1Z7",
+      "company_name": "Trading_Shell_019",
+      "shell_prob": 0.6419,
+      "capital": 3.75,
+      "employees": 1,
+      "compliance": 4.5,
+      "risk_verdict": "SUSPICIOUS"
+    }
+  ]
+}

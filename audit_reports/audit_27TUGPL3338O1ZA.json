@@ -1,0 +1,12 @@
+{
+  "entity_gstin": "27TUGPL3338O1ZA",
+  "shell_probability": 0.6419,
+  "rank": 5,
+  "company_name": "Trading_Shell_001",
+  "capital_lakhs": 3.31,
+  "employee_count": 3,
+  "compliance_score": 4.3,
+  "ground_truth_is_shell": 1,
+  "top_influential_edges": [],
+  "top_edge_importance": []
+}

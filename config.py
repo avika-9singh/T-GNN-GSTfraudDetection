@@ -1,0 +1,176 @@
+"""
+Centralized configuration for Tax Pulse — Multi-Dataset T-GNN Fraud Detection.
+Keeps paths, risk thresholds, dataset labels, and visual theme separate from app logic.
+"""
+
+import json
+import os
+from typing import Dict, Any
+
+# ── Base Paths ────────────────────────────────────────────────────────────────
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_ROOT = os.path.join(PROJECT_ROOT, "data set 6")
+ARTIFACTS_DIR = os.path.join(PROJECT_ROOT, "artifacts")
+MODELS_DIR = os.path.join(ARTIFACTS_DIR, "models")
+PREDICTIONS_DIR = os.path.join(ARTIFACTS_DIR, "predictions")
+METRICS_DIR = os.path.join(ARTIFACTS_DIR, "metrics")
+REPORTS_DIR = os.path.join(ARTIFACTS_DIR, "reports")
+LOGS_DIR = os.path.join(PROJECT_ROOT, "logs")
+SETTINGS_PATH = os.path.join(ARTIFACTS_DIR, "config.json")
+ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
+LOGO_PATH = os.path.join(ASSETS_DIR, "tax_pulse_logo.png")
+FAVICON_PATH = os.path.join(ASSETS_DIR, "tax_pulse_favicon.png")
+
+# Strictly allow ONLY the six datasets inside `data set 6` (Dataset 1–6).
+ALLOWED_DATASET_IDS = [
+    "dataset_01",
+    "dataset_02",
+    "dataset_03",
+    "dataset_04",
+    "dataset_05",
+    "dataset_06",
+]
+
+DATASET_DISPLAY_NAMES = {
+    "dataset_01": "Dataset 1",
+    "dataset_02": "Dataset 2",
+    "dataset_03": "Dataset 3",
+    "dataset_04": "Dataset 4",
+    "dataset_05": "Dataset 5",
+    "dataset_06": "Dataset 6",
+    "combined": "Combined (Datasets 1–6)",
+}
+
+# ── Expected Canonical Schema ─────────────────────────────────────────────────
+EXPECTED_COMPANY_COLUMNS = [
+    "gstin",
+    "company_name",
+    "registration_date",
+    "capital_lakhs",
+    "employee_count",
+    "business_type",
+    "compliance_score",
+    "is_shell",
+]
+
+EXPECTED_INVOICE_COLUMNS = [
+    "invoice_no",
+    "seller_gstin",
+    "buyer_gstin",
+    "timestamp",
+    "taxable_amount",
+    "gst_rate",
+    "gst_amount",
+    "total_amount",
+    "has_eway_bill",
+    "fraud_category",
+    "is_fraud",
+]
+
+# Feature columns strictly separated from target columns (is_fraud, fraud_category, is_shell)
+NODE_FEATURE_COLS = ["capital_lakhs", "employee_count", "compliance_score"]
+# Derived strictly from observed invoice columns (taxable_amount, gst_rate, gst_amount) — zero label leakage.
+EDGE_NUMERIC_COLS = ["taxable_amount", "gst_rate", "gst_mismatch_log", "gst_mismatch_ratio"]
+EDGE_BINARY_COLS = ["has_eway_bill"]
+
+TARGET_COLUMNS = {"is_fraud", "fraud_category", "is_shell"}
+
+# ── Default T-GNN Hyperparameters (matching existing model_tgnn.py / train_and_evaluate.py) ──
+DEFAULT_MODEL_CFG: Dict[str, Any] = {
+    "seed": 42,
+    "mem_dim": 64,
+    "time_dim": 64,
+    "msg_dim": 64,
+    "n_heads": 4,
+    "emb_dim": 64,
+    "n_layers": 2,
+    "dropout": 0.2,
+    "epochs": 40,
+    "lr": 2e-3,
+    "weight_decay": 1e-4,
+    "K_neighbors": 10,
+    "lambda1": 1.0,
+    "lambda2": 1.0,
+    "lambda3": 0.5,
+    "lambda4": 0.0,
+    "split_protocol": "defensible_chronological",
+}
+
+# ── Default Risk Classification Thresholds ───────────────────────────────────
+DEFAULT_SETTINGS: Dict[str, Any] = {
+    "data_root": DATA_ROOT,
+    "artifacts_dir": ARTIFACTS_DIR,
+    "api_url": "http://localhost:8000/api/v1",
+    "neo4j_uri": "bolt://localhost:7687",
+    "risk_thresholds": {
+        "medium": 0.40,
+        "high": 0.70,
+        "critical": 0.90,
+    },
+    "default_epochs": 35,
+    "max_graph_nodes": 120,
+    "max_cycles": 60,
+}
+
+# ── Reference Visual Palette (Tax Pulse) ──────────────────────────────────────
+PALETTE = {
+    "sidebar_bg": "#0a192f",
+    "sidebar_active": "#123456",
+    "sidebar_text": "#cbd5e1",
+    "page_bg": "#f4f7fb",
+    "card_bg": "#ffffff",
+    "border": "#e2e8f0",
+    "navy": "#0f2942",
+    "text_primary": "#0f172a",
+    "text_muted": "#64748b",
+    "teal": "#0d9488",
+    "teal_soft": "#ccfbf1",
+    "amber": "#c2410c",
+    "amber_soft": "#fef3c7",
+    "red": "#dc2626",
+    "crimson": "#991b1b",
+    "red_soft": "#fee2e2",
+    "blue_soft": "#e0f2fe",
+}
+
+CATEGORY_COLORS = {
+    "Circular_Trading": "#991b1b",
+    "Invoice_Inflation": "#0f2942",
+    "Pass_Through": "#c2410c",
+    "Tax_Mismatch": "#dc2626",
+    "Identity_Misuse": "#0d9488",
+    "Dormant_Entity_Activity": "#475569",
+    "Normal": "#0d9488",
+}
+
+
+def ensure_directories() -> None:
+    """Create artifact and log directories if they do not exist."""
+    for d in [ARTIFACTS_DIR, MODELS_DIR, PREDICTIONS_DIR, METRICS_DIR, REPORTS_DIR, LOGS_DIR]:
+        os.makedirs(d, exist_ok=True)
+
+
+def load_settings() -> Dict[str, Any]:
+    """Load persisted dashboard settings, falling back to defaults."""
+    ensure_directories()
+    if os.path.exists(SETTINGS_PATH):
+        try:
+            with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            merged = dict(DEFAULT_SETTINGS)
+            merged.update(saved)
+            thresholds = dict(DEFAULT_SETTINGS["risk_thresholds"])
+            thresholds.update(saved.get("risk_thresholds", {}))
+            merged["risk_thresholds"] = thresholds
+            return merged
+        except Exception:
+            pass
+    return json.loads(json.dumps(DEFAULT_SETTINGS))
+
+
+def save_settings(settings: Dict[str, Any]) -> None:
+    """Persist dashboard settings to artifacts/config.json."""
+    ensure_directories()
+    with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+        json.dump(settings, f, indent=2)
+

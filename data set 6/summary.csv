@@ -1,0 +1,7 @@
+dataset,synthetic,seed,company_rows,invoice_rows,shell_count,fraud_invoice_count,fraud_prevalence
+dataset_01,TRUE,461014,1080,5100,65,83,0.0163
+dataset_02,TRUE,471021,1080,5100,82,116,0.0227
+dataset_03,TRUE,481028,1080,5100,80,106,0.0208
+dataset_04,TRUE,491035,1080,5100,87,146,0.0286
+dataset_05,TRUE,501042,1080,5100,90,163,0.032
+dataset_06,TRUE,511049,1080,5100,60,104,0.0204

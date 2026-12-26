@@ -1,0 +1,22 @@
+{
+  "entity_gstin": "06CJJCI2139P1Z7",
+  "shell_probability": 0.6429,
+  "rank": 2,
+  "company_name": "Trading_Shell_050",
+  "capital_lakhs": 2.64,
+  "employee_count": 3,
+  "compliance_score": 3.0,
+  "ground_truth_is_shell": 1,
+  "top_influential_edges": [
+    4086,
+    4083,
+    525,
+    524
+  ],
+  "top_edge_importance": [
+    0.237898051738739,
+    0.235887810587883,
+    0.1457124799489975,
+    0.1438196897506714
+  ]
+}

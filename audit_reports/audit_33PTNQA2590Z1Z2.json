@@ -1,0 +1,12 @@
+{
+  "entity_gstin": "33PTNQA2590Z1Z2",
+  "shell_probability": 0.6419,
+  "rank": 13,
+  "company_name": "Trading_Shell_014",
+  "capital_lakhs": 1.26,
+  "employee_count": 1,
+  "compliance_score": 4.3,
+  "ground_truth_is_shell": 1,
+  "top_influential_edges": [],
+  "top_edge_importance": []
+}

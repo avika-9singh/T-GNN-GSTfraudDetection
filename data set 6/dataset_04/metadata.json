@@ -1,0 +1,10 @@
+{
+  "dataset": "dataset_05",
+  "synthetic": true,
+  "seed": 491035,
+  "company_rows": 1080,
+  "invoice_rows": 5100,
+  "shell_count": 87,
+  "fraud_invoice_count": 146,
+  "fraud_prevalence": 0.0286
+}

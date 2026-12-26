@@ -1,0 +1,12 @@
+{
+  "entity_gstin": "33WIXFD4489J1ZE",
+  "shell_probability": 0.6419,
+  "rank": 14,
+  "company_name": "Trading_Shell_015",
+  "capital_lakhs": 1.2,
+  "employee_count": 3,
+  "compliance_score": 4.3,
+  "ground_truth_is_shell": 1,
+  "top_influential_edges": [],
+  "top_edge_importance": []
+}

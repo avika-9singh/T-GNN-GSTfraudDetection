@@ -1,0 +1,166 @@
+{
+  "forensic_audit_metadata": {
+    "investigation_target": "Circular_Loop_1",
+    "generated_at": "2026-10-24 20:08:51",
+    "model": "Temporal Graph Neural Network (T-GNN)",
+    "calibrated_decision_threshold": 0.34,
+    "classification_verdict": "CONFIRMED SUSPICIOUS CIRCULAR LOOP"
+  },
+  "loop_summary_metrics": {
+    "cycle_size_hops": 5,
+    "unique_entities_involved": 5,
+    "cycle_start_time": "2025-03-27 00:00:00",
+    "cycle_completion_time": "2025-03-27 01:24:00",
+    "cycle_duration_hours": 1.4,
+    "cycle_duration_minutes": 84.0,
+    "cumulative_invoice_volume_inr": 149869821.45,
+    "net_loop_amount_difference_inr": 185122.59,
+    "value_conservation_discrepancy_inr": 1503560.13,
+    "transactions_lacking_eway_bill": 5,
+    "missing_eway_bill_percentage": 100.0,
+    "mean_model_fraud_probability": 0.9151
+  },
+  "involved_corporate_entities": [
+    {
+      "gstin": "06SBADW5109F1Z6",
+      "state_code": "06",
+      "company_name": "Trading_Shell_002",
+      "capital_lakhs": 2.39,
+      "employee_count": 3,
+      "business_type": "Trading_Intermediary",
+      "compliance_score": 2.1,
+      "ground_truth_is_shell": 1
+    },
+    {
+      "gstin": "07WYYHJ3613D1Z1",
+      "state_code": "07",
+      "company_name": "Trading_Shell_060",
+      "capital_lakhs": 2.1,
+      "employee_count": 3,
+      "business_type": "Trading_Intermediary",
+      "compliance_score": 2.5,
+      "ground_truth_is_shell": 1
+    },
+    {
+      "gstin": "09MSHCO3490F1Z7",
+      "state_code": "09",
+      "company_name": "Trading_Shell_016",
+      "capital_lakhs": 1.36,
+      "employee_count": 3,
+      "business_type": "Trading_Intermediary",
+      "compliance_score": 3.0,
+      "ground_truth_is_shell": 1
+    },
+    {
+      "gstin": "24INMFZ4048P1Z5",
+      "state_code": "24",
+      "company_name": "Trading_Shell_028",
+      "capital_lakhs": 3.19,
+      "employee_count": 3,
+      "business_type": "Trading_Intermediary",
+      "compliance_score": 4.2,
+      "ground_truth_is_shell": 1
+    },
+    {
+      "gstin": "24SDJGF5614I1Z2",
+      "state_code": "24",
+      "company_name": "Trading_Shell_024",
+      "capital_lakhs": 3.74,
+      "employee_count": 3,
+      "business_type": "Trading_Intermediary",
+      "compliance_score": 2.2,
+      "ground_truth_is_shell": 1
+    }
+  ],
+  "chronological_transaction_sequence": [
+    {
+      "step": 1,
+      "invoice_no": "INV105001",
+      "from_gstin": "24SDJGF5614I1Z2",
+      "to_gstin": "09MSHCO3490F1Z7",
+      "timestamp": "2025-03-27 00:00:00",
+      "taxable_amount_inr": 30194723.08,
+      "gst_rate": 0.18,
+      "gst_amount_inr": 5435050.15,
+      "has_eway_bill": 0,
+      "predicted_fraud_probability": 0.9145,
+      "flagged_as_fraud": true,
+      "ground_truth_label": 1
+    },
+    {
+      "step": 2,
+      "invoice_no": "INV105002",
+      "from_gstin": "09MSHCO3490F1Z7",
+      "to_gstin": "24INMFZ4048P1Z5",
+      "timestamp": "2025-03-27 00:13:00",
+      "taxable_amount_inr": 29839749.89,
+      "gst_rate": 0.18,
+      "gst_amount_inr": 5371154.98,
+      "has_eway_bill": 0,
+      "predicted_fraud_probability": 0.9143,
+      "flagged_as_fraud": true,
+      "ground_truth_label": 1
+    },
+    {
+      "step": 3,
+      "invoice_no": "INV105003",
+      "from_gstin": "24INMFZ4048P1Z5",
+      "to_gstin": "06SBADW5109F1Z6",
+      "timestamp": "2025-03-27 00:46:00",
+      "taxable_amount_inr": 30157558.08,
+      "gst_rate": 0.18,
+      "gst_amount_inr": 5428360.45,
+      "has_eway_bill": 0,
+      "predicted_fraud_probability": 0.9166,
+      "flagged_as_fraud": true,
+      "ground_truth_label": 1
+    },
+    {
+      "step": 4,
+      "invoice_no": "INV105004",
+      "from_gstin": "06SBADW5109F1Z6",
+      "to_gstin": "07WYYHJ3613D1Z1",
+      "timestamp": "2025-03-27 00:48:00",
+      "taxable_amount_inr": 29668189.91,
+      "gst_rate": 0.18,
+      "gst_amount_inr": 5340274.18,
+      "has_eway_bill": 0,
+      "predicted_fraud_probability": 0.9151,
+      "flagged_as_fraud": true,
+      "ground_truth_label": 1
+    },
+    {
+      "step": 5,
+      "invoice_no": "INV105005",
+      "from_gstin": "07WYYHJ3613D1Z1",
+      "to_gstin": "24SDJGF5614I1Z2",
+      "timestamp": "2025-03-27 01:24:00",
+      "taxable_amount_inr": 30009600.49,
+      "gst_rate": 0.18,
+      "gst_amount_inr": 5401728.09,
+      "has_eway_bill": 0,
+      "predicted_fraud_probability": 0.9151,
+      "flagged_as_fraud": true,
+      "ground_truth_label": 1
+    }
+  ],
+  "gnn_explainer_feature_attribution": {
+    "taxable_amount_std": 0.2936,
+    "gst_rate_std": 0.4166,
+    "has_eway_bill": 0.2898
+  },
+  "gnn_explainer_edge_influence_scores": [
+    0.0648,
+    0.0642,
+    0.0641,
+    0.064,
+    0.0645
+  ],
+  "forensic_investigator_notes": [
+    "Rapid closed loop completed in 84.0 minutes across 5 entities.",
+    "Value addition discrepancy is near zero (INR 185,122.59), indicating circular bill-trading without physical goods movement.",
+    "5 out of 5 invoices lack mandatory e-Way bills.",
+    "T-GNN assigned an average fraud probability of 91.51% (decision threshold: 34.00%).",
+    "Attribution indicates missing e-Way bill status and abnormal invoice volume were primary drivers of the fraud classification."
+  ]
+}
