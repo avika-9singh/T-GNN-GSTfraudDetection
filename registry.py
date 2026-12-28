@@ -19,6 +19,8 @@ from config import (
     REGISTRY_DB_PATH,
     VALID_ROLES,
     ensure_directories,
+    resolve_project_path,
+    to_relative_path,
 )
 
 
@@ -140,6 +142,32 @@ def init_db() -> None:
             );
             """
         )
+    migrate_registry_paths()
+
+
+def migrate_registry_paths() -> int:
+    """Normalize any stored Windows/absolute paths in registry.db to portable POSIX relative paths."""
+    updated = 0
+    with _connect() as conn:
+        for ds_id, fp in conn.execute("SELECT dataset_id, folder_path FROM datasets").fetchall():
+            rel = to_relative_path(fp)
+            if rel and rel != fp:
+                conn.execute("UPDATE datasets SET folder_path = ? WHERE dataset_id = ?", (rel, ds_id))
+                updated += 1
+        for m_id, cp in conn.execute("SELECT model_id, checkpoint_path FROM models").fetchall():
+            rel = to_relative_path(cp)
+            if rel and rel != cp:
+                conn.execute("UPDATE models SET checkpoint_path = ? WHERE model_id = ?", (rel, m_id))
+                updated += 1
+        for j_id, lp, pp, sp, cp in conn.execute("SELECT job_id, log_path, progress_path, stop_flag_path, config_path FROM jobs").fetchall():
+            nlp = to_relative_path(lp) if lp else lp
+            npp = to_relative_path(pp) if pp else pp
+            nsp = to_relative_path(sp) if sp else sp
+            ncp = to_relative_path(cp) if cp else cp
+            if (nlp, npp, nsp, ncp) != (lp, pp, sp, cp):
+                conn.execute("UPDATE jobs SET log_path=?, progress_path=?, stop_flag_path=?, config_path=? WHERE job_id=?", (nlp, npp, nsp, ncp, j_id))
+                updated += 1
+    return updated
 
 
 def _now() -> str:
@@ -156,6 +184,9 @@ def _row_to_dict(row: Optional[sqlite3.Row]) -> Optional[Dict[str, Any]]:
                 d[k[:-5]] = json.loads(d[k])
             except Exception:
                 d[k[:-5]] = {}
+    for pkey in ("folder_path", "checkpoint_path", "log_path", "progress_path", "stop_flag_path", "config_path"):
+        if d.get(pkey):
+            d[pkey] = str(resolve_project_path(d[pkey]))
     return d
 
 
@@ -193,7 +224,7 @@ def upsert_dataset(record: Dict[str, Any]) -> str:
                     ds_id,
                     record["name"],
                     record["collection"],
-                    record["folder_path"],
+                    to_relative_path(record["folder_path"]),
                     record.get("companies_file", ""),
                     record.get("invoices_file", ""),
                     int(record.get("company_rows", 0)),
@@ -244,7 +275,7 @@ def upsert_dataset(record: Dict[str, Any]) -> str:
             (
                 record["name"],
                 record["collection"],
-                record["folder_path"],
+                to_relative_path(record["folder_path"]),
                 record.get("companies_file", ""),
                 record.get("invoices_file", ""),
                 int(record.get("company_rows", 0)),
@@ -401,7 +432,7 @@ def register_model(record: Dict[str, Any]) -> None:
                 record.get("best_epoch"),
                 record.get("best_val_metric"),
                 json.dumps(record.get("val_metrics", {})),
-                record["checkpoint_path"],
+                to_relative_path(record["checkpoint_path"]),
                 float(record.get("duration_seconds", 0.0)),
                 record.get("status", "completed"),
                 int(record.get("is_legacy", 0)),

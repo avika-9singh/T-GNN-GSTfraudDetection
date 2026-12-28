@@ -22,6 +22,7 @@ from config import (
     METRICS_DIR,
     PALETTE,
     PREDICTIONS_DIR,
+    extract_folder_name,
 )
 from dataset_loader import (
     discover_datasets,
@@ -125,45 +126,70 @@ def cached_load_artifacts(dataset_id: str, cache_bust: float = 0.0) -> Dict[str,
     Load saved predictions, cycles, and evaluation metrics for dataset_id if available.
     Falls back cleanly to raw normalized frames (with has_predictions=False) when untrained.
     """
-    inv_path = os.path.join(PREDICTIONS_DIR, f"{dataset_id}_invoices.csv")
-    comp_path = os.path.join(PREDICTIONS_DIR, f"{dataset_id}_companies.csv")
-    cyc_path = os.path.join(PREDICTIONS_DIR, f"{dataset_id}_cycles.json")
-    met_path = os.path.join(METRICS_DIR, f"{dataset_id}_metrics.json")
+    clean_id = "combined" if dataset_id == "combined" else extract_folder_name(dataset_id)
+    inv_path = os.path.join(PREDICTIONS_DIR, f"{clean_id}_invoices.csv")
+    comp_path = os.path.join(PREDICTIONS_DIR, f"{clean_id}_companies.csv")
+    cyc_path = os.path.join(PREDICTIONS_DIR, f"{clean_id}_cycles.json")
+    met_path = os.path.join(METRICS_DIR, f"{clean_id}_metrics.json")
 
     if all(os.path.isfile(p) for p in [inv_path, comp_path, met_path]):
-        df_inv = pd.read_csv(inv_path)
-        df_comp = pd.read_csv(comp_path)
-        with open(met_path, "r", encoding="utf-8") as f:
-            metrics = json.load(f)
-        cycles = []
-        if os.path.isfile(cyc_path):
-            with open(cyc_path, "r", encoding="utf-8") as f:
-                cycles = json.load(f)
-        return {
-            "has_predictions": True,
-            "df_inv": df_inv,
-            "df_comp": df_comp,
-            "metrics": metrics,
-            "cycles": cycles,
-        }
+        try:
+            df_inv = pd.read_csv(inv_path)
+            df_comp = pd.read_csv(comp_path)
+            with open(met_path, "r", encoding="utf-8") as f:
+                metrics = json.load(f)
+            cycles = []
+            if os.path.isfile(cyc_path):
+                with open(cyc_path, "r", encoding="utf-8") as f:
+                    cycles = json.load(f)
+            return {
+                "has_predictions": True,
+                "missing": False,
+                "df_inv": df_inv,
+                "df_comp": df_comp,
+                "metrics": metrics,
+                "cycles": cycles,
+            }
+        except Exception as e:
+            return {
+                "has_predictions": False,
+                "missing": True,
+                "missing_reason": str(e),
+                "df_inv": pd.DataFrame(),
+                "df_comp": pd.DataFrame(),
+                "metrics": {},
+                "cycles": [],
+            }
 
     # Graceful fallback before training has run for this dataset
-    if dataset_id == "combined":
-        ds_list = discover_datasets(DATA_ROOT)
-        c_parts, i_parts = [], []
-        for d in ds_list:
-            rc, ri, _ = load_raw_dataset(d, DATA_ROOT)
-            nc, ni = normalize_dataset_frames(rc, ri, d, namespace_ids=True)
-            c_parts.append(nc)
-            i_parts.append(ni)
-        df_comp = pd.concat(c_parts, ignore_index=True) if c_parts else pd.DataFrame()
-        df_inv = pd.concat(i_parts, ignore_index=True) if i_parts else pd.DataFrame()
-    else:
-        rc, ri, _ = load_raw_dataset(dataset_id, DATA_ROOT)
-        df_comp, df_inv = normalize_dataset_frames(rc, ri, dataset_id, namespace_ids=False)
+    try:
+        if clean_id == "combined":
+            ds_list = discover_datasets(DATA_ROOT)
+            c_parts, i_parts = [], []
+            for d in ds_list:
+                rc, ri, _ = load_raw_dataset(d, DATA_ROOT)
+                nc, ni = normalize_dataset_frames(rc, ri, d, namespace_ids=True)
+                c_parts.append(nc)
+                i_parts.append(ni)
+            df_comp = pd.concat(c_parts, ignore_index=True) if c_parts else pd.DataFrame()
+            df_inv = pd.concat(i_parts, ignore_index=True) if i_parts else pd.DataFrame()
+        else:
+            rc, ri, _ = load_raw_dataset(clean_id, DATA_ROOT)
+            df_comp, df_inv = normalize_dataset_frames(rc, ri, clean_id, namespace_ids=False)
+    except Exception as e:
+        return {
+            "has_predictions": False,
+            "missing": True,
+            "missing_reason": str(e),
+            "df_inv": pd.DataFrame(),
+            "df_comp": pd.DataFrame(),
+            "metrics": {},
+            "cycles": [],
+        }
 
     return {
         "has_predictions": False,
+        "missing": False,
         "df_inv": df_inv,
         "df_comp": df_comp,
         "metrics": {},

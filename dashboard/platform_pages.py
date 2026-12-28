@@ -32,6 +32,7 @@ from config import (
     PROJECT_ROOT,
     VALID_ROLES,
     ensure_directories,
+    to_relative_path,
 )
 from dashboard.utils import fmt_metric
 from discovery import detect_cross_dataset_collisions, scan_and_register_all
@@ -544,7 +545,7 @@ def render_model_registry(dataset_id: str, settings: Dict[str, Any], artifacts: 
         rec = get_model(sel_m)
         if rec:
             st.markdown(
-                f"**Checkpoint:** `{rec['checkpoint_path']}`  \n"
+                f"**Checkpoint:** `{to_relative_path(rec['checkpoint_path'])}`  \n"
                 f"**Feature Dims:** node=`{rec['node_feat_dim']}`, edge=`{rec['edge_feat_dim']}` &nbsp;|&nbsp; "
                 f"**Train Datasets:** `{', '.join(rec.get('train_datasets') or [])}`"
             )

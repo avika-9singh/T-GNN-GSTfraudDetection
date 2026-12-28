@@ -1275,7 +1275,8 @@ def render_settings(dataset_id: str, settings: Dict[str, Any], artifacts: Dict[s
             api_url = st.text_input("T-GNN Inference REST API URL (Optional)", value=settings.get("api_url", DEFAULT_SETTINGS["api_url"]))
         with c2:
             neo4j_uri = st.text_input("Neo4j Bolt URI (Optional)", value=settings.get("neo4j_uri", DEFAULT_SETTINGS["neo4j_uri"]))
-        data_root_val = st.text_input("CSV Dataset Directory", value=settings.get("data_root", DATA_ROOT), disabled=True)
+        from config import to_relative_path
+        st.text_input("CSV Dataset Directory", value=to_relative_path(settings.get("data_root", DATA_ROOT)), disabled=True)
         st.caption("Datasets are discovered dynamically from `data set 6/` and `custom_datasets/` with SHA-256 deduplication.")
 
     with st.container(border=True):

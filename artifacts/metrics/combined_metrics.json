@@ -288,9 +288,9 @@
     ]
   },
   "artifacts": {
-    "model_path": "C:\\Users\\sw\\Desktop\\practice\\tgnn dataset\\artifacts\\models\\combined_tgnn.pth",
-    "invoices_path": "C:\\Users\\sw\\Desktop\\practice\\tgnn dataset\\artifacts\\predictions\\combined_invoices.csv",
-    "companies_path": "C:\\Users\\sw\\Desktop\\practice\\tgnn dataset\\artifacts\\predictions\\combined_companies.csv",
-    "cycles_path": "C:\\Users\\sw\\Desktop\\practice\\tgnn dataset\\artifacts\\predictions\\combined_cycles.json"
+    "model_path": "artifacts/models/combined_tgnn.pth",
+    "invoices_path": "artifacts/predictions/combined_invoices.csv",
+    "companies_path": "artifacts/predictions/combined_companies.csv",
+    "cycles_path": "artifacts/predictions/combined_cycles.json"
   }
 }

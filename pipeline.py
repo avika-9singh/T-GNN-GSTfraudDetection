@@ -50,6 +50,7 @@ from config import (
     MODELS_DIR,
     PREDICTIONS_DIR,
     ensure_directories,
+    to_relative_path,
 )
 from dataset_loader import (
     build_graph_data,
@@ -524,10 +525,10 @@ def train_and_evaluate_dataset(
         "node_metrics": node_metrics,
         "history": history,
         "artifacts": {
-            "model_path": model_path,
-            "invoices_path": inv_out_path,
-            "companies_path": comp_out_path,
-            "cycles_path": cycles_path,
+            "model_path": to_relative_path(model_path),
+            "invoices_path": to_relative_path(inv_out_path),
+            "companies_path": to_relative_path(comp_out_path),
+            "cycles_path": to_relative_path(cycles_path),
         },
     })
 

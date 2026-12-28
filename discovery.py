@@ -24,6 +24,7 @@ from config import (
     EXPECTED_COMPANY_COLUMNS,
     EXPECTED_INVOICE_COLUMNS,
     load_settings,
+    to_relative_path,
 )
 from registry import import_legacy_artifacts, init_db, list_datasets, upsert_dataset
 
@@ -436,7 +437,7 @@ def scan_and_register_all(include_legacy_import: bool = True) -> Dict[str, Any]:
                 combined_h = hashlib.sha256(f"{sha256_file(cp)}:{sha256_file(ip)}".encode("utf-8")).hexdigest()
                 if combined_h in seen_hashes:
                     summary["duplicates_skipped"].append({
-                        "duplicate_folder": folder,
+                        "duplicate_folder": to_relative_path(folder),
                         "matches_dataset_id": seen_hashes[combined_h],
                         "sha256_12": combined_h[:12],
                     })

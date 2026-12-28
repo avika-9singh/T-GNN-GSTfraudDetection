@@ -1,6 +1,7 @@
 import os, sqlite3, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, r"C:\Users\sw\Desktop\practice\tgnn dataset")
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 from config import REGISTRY_DB_PATH
 from discovery import scan_and_register_all
@@ -61,7 +62,7 @@ assert dup_blocked, "Duplicate hash guard did not fire!"
 print("[PASS] Duplicate-hash training guard verified!")
 
 # 4. Streamlit AppTest: verify Active Dataset dropdown has Dataset 1..18 + Combined and switch across ALL 18!
-at = AppTest.from_file(r"C:\Users\sw\Desktop\practice\tgnn dataset\app.py", default_timeout=90)
+at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90)
 at.run()
 assert not at.exception, f"Initial run exception: {at.exception}"
 

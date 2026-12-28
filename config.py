@@ -5,29 +5,95 @@ Keeps paths, risk thresholds, dataset labels, and visual theme separate from app
 
 import json
 import os
-from typing import Dict, Any
+import re
+from pathlib import Path
+from typing import Dict, Any, Union
 
-# ── Base Paths ────────────────────────────────────────────────────────────────
-PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
-DATA_ROOT = os.path.join(PROJECT_ROOT, "data set 6")
-ARTIFACTS_DIR = os.path.join(PROJECT_ROOT, "artifacts")
-MODELS_DIR = os.path.join(ARTIFACTS_DIR, "models")
-PREDICTIONS_DIR = os.path.join(ARTIFACTS_DIR, "predictions")
-METRICS_DIR = os.path.join(ARTIFACTS_DIR, "metrics")
-REPORTS_DIR = os.path.join(ARTIFACTS_DIR, "reports")
-LOGS_DIR = os.path.join(PROJECT_ROOT, "logs")
-SETTINGS_PATH = os.path.join(ARTIFACTS_DIR, "config.json")
-REGISTRY_DB_PATH = os.path.join(ARTIFACTS_DIR, "registry.db")
-CACHE_DIR = os.path.join(ARTIFACTS_DIR, "cache")
-JOBS_DIR = os.path.join(ARTIFACTS_DIR, "jobs")
-REPLAY_DIR = os.path.join(ARTIFACTS_DIR, "replay")
-CONFIGS_DIR = os.path.join(PROJECT_ROOT, "configs")
-CUSTOM_DATASETS_DIR = os.path.join(PROJECT_ROOT, "custom_datasets")
-BENCHMARK_V2_ROOT = os.path.join(PROJECT_ROOT, "gst_benchmark_v2")
-BENCHMARK_V2_AUDIT_DIR = os.path.join(PROJECT_ROOT, "research", "benchmark_v2", "audit")
-ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
-LOGO_PATH = os.path.join(ASSETS_DIR, "tax_pulse_logo.png")
-FAVICON_PATH = os.path.join(ASSETS_DIR, "tax_pulse_favicon.png")
+# ── Base Paths (Portable pathlib — Linux & Windows compatible) ────────────────
+PROJECT_ROOT_PATH = Path(__file__).resolve().parent
+PROJECT_ROOT = str(PROJECT_ROOT_PATH)
+DATA_ROOT = str(PROJECT_ROOT_PATH / "data set 6")
+ARTIFACTS_DIR = str(PROJECT_ROOT_PATH / "artifacts")
+MODELS_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "models")
+PREDICTIONS_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "predictions")
+METRICS_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "metrics")
+REPORTS_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "reports")
+LOGS_DIR = str(PROJECT_ROOT_PATH / "logs")
+SETTINGS_PATH = str(PROJECT_ROOT_PATH / "artifacts" / "config.json")
+REGISTRY_DB_PATH = str(PROJECT_ROOT_PATH / "artifacts" / "registry.db")
+CACHE_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "cache")
+JOBS_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "jobs")
+REPLAY_DIR = str(PROJECT_ROOT_PATH / "artifacts" / "replay")
+CONFIGS_DIR = str(PROJECT_ROOT_PATH / "configs")
+CUSTOM_DATASETS_DIR = str(PROJECT_ROOT_PATH / "custom_datasets")
+BENCHMARK_V2_ROOT = str(PROJECT_ROOT_PATH / "gst_benchmark_v2")
+BENCHMARK_V2_AUDIT_DIR = str(PROJECT_ROOT_PATH / "research" / "benchmark_v2" / "audit")
+ASSETS_DIR = str(PROJECT_ROOT_PATH / "assets")
+LOGO_PATH = str(PROJECT_ROOT_PATH / "assets" / "tax_pulse_logo.png")
+FAVICON_PATH = str(PROJECT_ROOT_PATH / "assets" / "tax_pulse_favicon.png")
+
+_KNOWN_TOP_DIRS = (
+    "data set 6",
+    "gst_benchmark_v2",
+    "custom_datasets",
+    "artifacts",
+    "assets",
+    "configs",
+    "logs",
+    "research",
+)
+
+
+def extract_folder_name(raw_path: Union[str, Path]) -> str:
+    """
+    Extract the final path component portably on BOTH Linux and Windows —
+    even when `raw_path` uses Windows backslashes on a Linux host.
+    """
+    s = str(raw_path or "").strip().replace("\\", "/").rstrip("/")
+    if not s:
+        return ""
+    return s.split("/")[-1]
+
+
+def to_relative_path(raw_path: Union[str, Path]) -> str:
+    """
+    Convert any absolute (Windows or POSIX) or relative path inside this project
+    into a clean POSIX relative path (e.g. 'data set 6/dataset_01').
+    """
+    s = str(raw_path or "").strip()
+    if not s:
+        return ""
+    norm = s.replace("\\", "/")
+    # Try standard relative_to current PROJECT_ROOT first
+    try:
+        rel = Path(s).resolve().relative_to(PROJECT_ROOT_PATH)
+        return rel.as_posix()
+    except Exception:
+        pass
+    # Handle foreign OS absolute paths (e.g. Windows path read on Linux)
+    for top in _KNOWN_TOP_DIRS:
+        marker = f"/{top}/"
+        if marker in norm:
+            return f"{top}/{norm.split(marker, 1)[1]}".strip("/")
+        if norm.endswith(f"/{top}") or norm == top:
+            return top
+    return norm.lstrip("./")
+
+
+def resolve_project_path(raw_path: Union[str, Path]) -> Path:
+    """
+    Resolve a stored relative path OR a stale foreign-OS absolute path
+    (e.g. 'C:\\...\\data set 6\\dataset_01' on Linux) against PROJECT_ROOT_PATH.
+    """
+    s = str(raw_path or "").strip()
+    if not s:
+        return PROJECT_ROOT_PATH
+    p = Path(s)
+    if p.exists():
+        return p
+    rel = to_relative_path(s)
+    candidate = PROJECT_ROOT_PATH / Path(*[part for part in rel.split("/") if part and part != "."])
+    return candidate
 
 # Configured dataset collection roots (dynamically scanned — NO fixed dataset count!)
 DEFAULT_COLLECTION_ROOTS: Dict[str, str] = {

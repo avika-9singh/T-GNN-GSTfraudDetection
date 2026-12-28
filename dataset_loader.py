@@ -73,24 +73,33 @@ def load_summary_csv(data_root: str = DATA_ROOT) -> pd.DataFrame:
 def load_raw_dataset(dataset_id: str, data_root: str = DATA_ROOT) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Any]]:
     """
     Read a single dataset's raw CSVs and metadata.json strictly read-only.
-    Dynamically supports ALL compatible dataset folders (no fixed count limit).
+    Portable across Linux and Windows — handles stale Windows paths or prefixed IDs.
     """
-    ds_dir = os.path.join(data_root, dataset_id)
-    if not os.path.isdir(ds_dir):
-        # Fallback: check custom_datasets/ if someone placed a future dataset there
-        from config import CUSTOM_DATASETS_DIR
-        alt_dir = os.path.join(CUSTOM_DATASETS_DIR, dataset_id)
-        if os.path.isdir(alt_dir):
-            ds_dir = alt_dir
-        else:
-            raise FileNotFoundError(f"Dataset folder '{dataset_id}' not found in '{data_root}'.")
+    from pathlib import Path
+    from config import BENCHMARK_V2_ROOT, CUSTOM_DATASETS_DIR, extract_folder_name, format_dataset_display
+
+    clean_id = extract_folder_name(dataset_id)
+    candidates = [
+        Path(data_root) / clean_id,
+        Path(CUSTOM_DATASETS_DIR) / clean_id,
+        Path(BENCHMARK_V2_ROOT) / clean_id,
+    ]
+    ds_dir = None
+    for cand in candidates:
+        if cand.is_dir():
+            ds_dir = str(cand)
+            break
+    if ds_dir is None:
+        raise FileNotFoundError(
+            f"Dataset folder '{clean_id}' not found in data set 6, custom_datasets, or gst_benchmark_v2."
+        )
 
     comp_path = _find_csv_file(ds_dir, ["companies.csv", "gst_companies.csv"])
     inv_path = _find_csv_file(ds_dir, ["invoices.csv", "gst_invoices.csv"])
 
     if not comp_path or not inv_path:
         raise FileNotFoundError(
-            f"Missing companies.csv or invoices.csv inside '{ds_dir}'."
+            f"Missing companies.csv or invoices.csv inside '{clean_id}'."
         )
 
     df_comp = pd.read_csv(comp_path)
@@ -105,9 +114,8 @@ def load_raw_dataset(dataset_id: str, data_root: str = DATA_ROOT) -> Tuple[pd.Da
         except Exception as e:
             metadata = {"read_error": str(e)}
 
-    from config import format_dataset_display
-    metadata["folder_name"] = dataset_id
-    metadata["display_name"] = format_dataset_display(dataset_id)
+    metadata["folder_name"] = clean_id
+    metadata["display_name"] = format_dataset_display(clean_id)
     metadata["companies_file"] = os.path.basename(comp_path)
     metadata["invoices_file"] = os.path.basename(inv_path)
     return df_comp, df_inv, metadata

@@ -20,6 +20,7 @@ from config import (
     LOGO_PATH,
     METRICS_DIR,
     ensure_directories,
+    extract_folder_name,
     format_dataset_display,
     load_settings,
 )
@@ -117,19 +118,19 @@ with st.sidebar:
     import re
     reg_datasets = list_datasets()
     def _ds_sort(rec):
-        fname = os.path.basename(os.path.normpath(rec["folder_path"]))
+        fname = extract_folder_name(rec["folder_path"])
         m = re.match(r"^dataset_(\d+)$", fname)
         return (0, int(m.group(1)), fname) if m else (1, 0, fname)
     reg_datasets_sorted = sorted(reg_datasets, key=_ds_sort)
-    available_ds = [os.path.basename(os.path.normpath(d["folder_path"])) for d in reg_datasets_sorted]
+    available_ds = [extract_folder_name(d["folder_path"]) for d in reg_datasets_sorted if extract_folder_name(d["folder_path"])]
     ds_status_map = {
-        os.path.basename(os.path.normpath(d["folder_path"])): (
+        extract_folder_name(d["folder_path"]): (
             "Trained" if d.get("models_used") else "Untrained"
         )
         for d in reg_datasets_sorted
     }
     ds_role_map = {
-        os.path.basename(os.path.normpath(d["folder_path"])): d.get("role", "unassigned")
+        extract_folder_name(d["folder_path"]): d.get("role", "unassigned")
         for d in reg_datasets_sorted
     }
     if not available_ds:
@@ -189,11 +190,14 @@ with st.sidebar:
     )
 
 # ── Load Cached Artifacts for Active Dataset ──────────────────────────────────
-active_ds = st.session_state["active_dataset"]
+active_ds = extract_folder_name(st.session_state["active_dataset"]) if st.session_state["active_dataset"] != "combined" else "combined"
+st.session_state["active_dataset"] = active_ds
 # Use file mtime as cache-bust key so newly completed pipeline runs appear immediately
 met_path = os.path.join(METRICS_DIR, f"{active_ds}_metrics.json")
 mtime_bust = os.path.getmtime(met_path) if os.path.isfile(met_path) else 0.0
 artifacts = cached_load_artifacts(active_ds, cache_bust=mtime_bust)
+if artifacts.get("missing"):
+    st.warning(f"⚠️ Could not load dataset `{active_ds}`: {artifacts.get('missing_reason', 'File not found.')}")
 
 # ── Route to Active Page ──────────────────────────────────────────────────────
 page_dispatch = {
