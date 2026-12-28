@@ -1,0 +1,85 @@
+{
+  "dataset": "dataset_03",
+  "scenario": "Wholesale and retail networks",
+  "seed": 918041090,
+  "role": "train",
+  "synthetic": true,
+  "companies": 3000,
+  "invoices": 40000,
+  "shells": 255,
+  "fraud_invoices": 1629,
+  "fraud_prevalence": 0.040725,
+  "shell_prevalence": 0.085,
+  "start": "2024-01-01",
+  "end": "2024-12-30",
+  "parameters": {
+    "motif_probabilities": {
+      "dyad": 0.52,
+      "chain": 0.14,
+      "cycle": 0.07,
+      "star": 0.18,
+      "community": 0.09
+    },
+    "sector_focus": "Wholesale",
+    "seasonality": 0.55,
+    "repeat_preference": 0.75,
+    "latent_risk_intercept": -4.2
+  },
+  "event_counts": {
+    "dyad": {
+      "normal": 4588,
+      "fraud": 117
+    },
+    "chain": {
+      "normal": 1219,
+      "fraud": 49
+    },
+    "cycle": {
+      "normal": 587,
+      "fraud": 46
+    },
+    "star": {
+      "normal": 1563,
+      "fraud": 89
+    },
+    "community": {
+      "normal": 763,
+      "fraud": 35
+    }
+  },
+  "motif_invoice_counts": {
+    "dyad": {
+      "normal": 13677,
+      "fraud": 341
+    },
+    "chain": {
+      "normal": 7275,
+      "fraud": 295
+    },
+    "cycle": {
+      "normal": 3500,
+      "fraud": 275
+    },
+    "star": {
+      "normal": 9297,
+      "fraud": 527
+    },
+    "community": {
+      "normal": 4622,
+      "fraud": 191
+    }
+  },
+  "hard_negative_definition": "Normal edges in deliberately generated chain, cycle, star or community events.",
+  "hard_negative_invoices": 24694,
+  "sources": [
+    "CBIC-171-2022",
+    "PIB-2063943",
+    "PIB-2144036",
+    "Mehta-2022-arXiv-2208.07660"
+  ],
+  "notes": "Synthetic benchmark assumptions, not verified GST prevalence or tax-law rules. Fraud category and shell status are labels, not predictors.",
+  "sha256": {
+    "companies.csv": "df9eaa60cb1903c9117dce5531520dd95da1f46b31f947c614e93bf3f5988bd4",
+    "invoices.csv": "afb1c746f4e1330e08348b52cdfc97d2f75447904951a9901c408205c6cbac76"
+  }
+}

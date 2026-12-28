@@ -17,11 +17,29 @@ METRICS_DIR = os.path.join(ARTIFACTS_DIR, "metrics")
 REPORTS_DIR = os.path.join(ARTIFACTS_DIR, "reports")
 LOGS_DIR = os.path.join(PROJECT_ROOT, "logs")
 SETTINGS_PATH = os.path.join(ARTIFACTS_DIR, "config.json")
+REGISTRY_DB_PATH = os.path.join(ARTIFACTS_DIR, "registry.db")
+CACHE_DIR = os.path.join(ARTIFACTS_DIR, "cache")
+JOBS_DIR = os.path.join(ARTIFACTS_DIR, "jobs")
+REPLAY_DIR = os.path.join(ARTIFACTS_DIR, "replay")
+CONFIGS_DIR = os.path.join(PROJECT_ROOT, "configs")
+CUSTOM_DATASETS_DIR = os.path.join(PROJECT_ROOT, "custom_datasets")
+BENCHMARK_V2_ROOT = os.path.join(PROJECT_ROOT, "gst_benchmark_v2")
+BENCHMARK_V2_AUDIT_DIR = os.path.join(PROJECT_ROOT, "research", "benchmark_v2", "audit")
 ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
 LOGO_PATH = os.path.join(ASSETS_DIR, "tax_pulse_logo.png")
 FAVICON_PATH = os.path.join(ASSETS_DIR, "tax_pulse_favicon.png")
 
-# Strictly allow ONLY the six datasets inside `data set 6` (Dataset 1–6).
+# Configured dataset collection roots (dynamically scanned — NO fixed dataset count!)
+DEFAULT_COLLECTION_ROOTS: Dict[str, str] = {
+    "legacy_6": DATA_ROOT,
+    "gst_benchmark_v2": BENCHMARK_V2_ROOT,
+    "custom": CUSTOM_DATASETS_DIR,
+}
+
+# Dataset experimental roles
+VALID_ROLES = ["unassigned", "train", "validation", "test", "inference"]
+
+# Legacy allow-list preserved solely for backward-compatible legacy scripts
 ALLOWED_DATASET_IDS = [
     "dataset_01",
     "dataset_02",
@@ -31,14 +49,22 @@ ALLOWED_DATASET_IDS = [
     "dataset_06",
 ]
 
+# Dynamic display name formatter (supports Dataset 1..18 and ANY future dataset!)
+def format_dataset_display(dataset_id: str) -> str:
+    import re
+    key = str(dataset_id).split("::")[-1]
+    if key == "combined":
+        return "Combined (Legacy 1–6)"
+    m = re.match(r"^dataset_(\d+)$", key)
+    if m:
+        return f"Dataset {int(m.group(1))}"
+    return key.replace("_", " ").title()
+
+
+# Legacy dictionary kept solely for backward compatibility with older scripts
 DATASET_DISPLAY_NAMES = {
-    "dataset_01": "Dataset 1",
-    "dataset_02": "Dataset 2",
-    "dataset_03": "Dataset 3",
-    "dataset_04": "Dataset 4",
-    "dataset_05": "Dataset 5",
-    "dataset_06": "Dataset 6",
-    "combined": "Combined (Datasets 1–6)",
+    **{f"dataset_{i:02d}": f"Dataset {i}" for i in range(1, 100)},
+    "combined": "Combined (Legacy 1–6)",
 }
 
 # ── Expected Canonical Schema ─────────────────────────────────────────────────
@@ -145,8 +171,20 @@ CATEGORY_COLORS = {
 
 
 def ensure_directories() -> None:
-    """Create artifact and log directories if they do not exist."""
-    for d in [ARTIFACTS_DIR, MODELS_DIR, PREDICTIONS_DIR, METRICS_DIR, REPORTS_DIR, LOGS_DIR]:
+    """Create artifact, cache, job, config, custom dataset, and log directories if missing."""
+    for d in [
+        ARTIFACTS_DIR,
+        MODELS_DIR,
+        PREDICTIONS_DIR,
+        METRICS_DIR,
+        REPORTS_DIR,
+        LOGS_DIR,
+        CACHE_DIR,
+        JOBS_DIR,
+        REPLAY_DIR,
+        CONFIGS_DIR,
+        CUSTOM_DATASETS_DIR,
+    ]:
         os.makedirs(d, exist_ok=True)
 
 

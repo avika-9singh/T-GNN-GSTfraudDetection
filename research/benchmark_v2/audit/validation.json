@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "datasets": 12,
+  "companies": 31000,
+  "invoices": 400000,
+  "train": [
+    "dataset_01",
+    "dataset_02",
+    "dataset_03",
+    "dataset_04",
+    "dataset_05",
+    "dataset_06",
+    "dataset_07",
+    "dataset_08"
+  ],
+  "validation": [
+    "dataset_09",
+    "dataset_10"
+  ],
+  "test": [
+    "dataset_11",
+    "dataset_12"
+  ],
+  "checks": [
+    "Exact column names/order, expected row counts",
+    "Unique global entity and invoice IDs",
+    "No missing cells or orphan endpoints or self-loops",
+    "Binary labels and category consistency",
+    "All registrations precede invoices; chronological order and date bounds",
+    "Total equals taxable plus recorded GST within half a paisa",
+    "SHA-256 hashes match manifest",
+    "No target or raw ID in feature allow-list",
+    "Strict earlier-edge history and prefix truncation invariance",
+    "Entirely separate dataset roles; preprocessing fit on train only",
+    "Threshold chosen on validation only",
+    "Dataset 01 independently regenerated with exact SHA-256 matches for both CSVs"
+  ],
+  "limitations": [
+    "No T-GNN training performed",
+    "Synthetic labels depend on simulator assumptions",
+    "Permutation test is a diagnostic not proof of no leakage",
+    "No real GST cohort fairness or legal compliance validated"
+  ]
+}

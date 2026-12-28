@@ -39,13 +39,14 @@ def _find_csv_file(folder: str, candidates: List[str]) -> Optional[str]:
 
 def discover_datasets(data_root: str = DATA_ROOT) -> List[str]:
     """
-    Discover ONLY the six allowed local dataset folders inside `data set 6`.
-    Explicitly excludes any Dataset 7 or unknown folder.
+    Dynamically discover ALL compatible dataset subfolders inside `data set 6`
+    (Dataset 1..18 and ANY future dataset folders — NO hardcoded 6-dataset limit!).
     """
+    import re
     if not os.path.isdir(data_root):
         return []
     found = []
-    for ds_id in ALLOWED_DATASET_IDS:
+    for ds_id in os.listdir(data_root):
         ds_dir = os.path.join(data_root, ds_id)
         if not os.path.isdir(ds_dir):
             continue
@@ -53,7 +54,12 @@ def discover_datasets(data_root: str = DATA_ROOT) -> List[str]:
         inv_path = _find_csv_file(ds_dir, ["invoices.csv", "gst_invoices.csv"])
         if comp_path and inv_path:
             found.append(ds_id)
-    return found
+
+    def _sort_key(name: str):
+        m = re.match(r"^dataset_(\d+)$", name)
+        return (0, int(m.group(1)), name) if m else (1, 0, name)
+
+    return sorted(found, key=_sort_key)
 
 
 def load_summary_csv(data_root: str = DATA_ROOT) -> pd.DataFrame:
@@ -67,13 +73,18 @@ def load_summary_csv(data_root: str = DATA_ROOT) -> pd.DataFrame:
 def load_raw_dataset(dataset_id: str, data_root: str = DATA_ROOT) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Any]]:
     """
     Read a single dataset's raw CSVs and metadata.json strictly read-only.
-    Raises ValueError if dataset_id is not in ALLOWED_DATASET_IDS (Datasets 1–6).
+    Dynamically supports ALL compatible dataset folders (no fixed count limit).
     """
-    if dataset_id not in ALLOWED_DATASET_IDS:
-        raise ValueError(
-            f"Unsupported dataset '{dataset_id}'. Only Datasets 1–6 ({ALLOWED_DATASET_IDS}) are permitted."
-        )
     ds_dir = os.path.join(data_root, dataset_id)
+    if not os.path.isdir(ds_dir):
+        # Fallback: check custom_datasets/ if someone placed a future dataset there
+        from config import CUSTOM_DATASETS_DIR
+        alt_dir = os.path.join(CUSTOM_DATASETS_DIR, dataset_id)
+        if os.path.isdir(alt_dir):
+            ds_dir = alt_dir
+        else:
+            raise FileNotFoundError(f"Dataset folder '{dataset_id}' not found in '{data_root}'.")
+
     comp_path = _find_csv_file(ds_dir, ["companies.csv", "gst_companies.csv"])
     inv_path = _find_csv_file(ds_dir, ["invoices.csv", "gst_invoices.csv"])
 
@@ -94,8 +105,9 @@ def load_raw_dataset(dataset_id: str, data_root: str = DATA_ROOT) -> Tuple[pd.Da
         except Exception as e:
             metadata = {"read_error": str(e)}
 
+    from config import format_dataset_display
     metadata["folder_name"] = dataset_id
-    metadata["display_name"] = DATASET_DISPLAY_NAMES.get(dataset_id, dataset_id)
+    metadata["display_name"] = format_dataset_display(dataset_id)
     metadata["companies_file"] = os.path.basename(comp_path)
     metadata["invoices_file"] = os.path.basename(inv_path)
     return df_comp, df_inv, metadata

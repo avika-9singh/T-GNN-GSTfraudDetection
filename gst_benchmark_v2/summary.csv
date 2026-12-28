@@ -1,0 +1,13 @@
+dataset,scenario,role,seed,companies,invoices,shells,fraud_invoices,fraud_prevalence,shell_prevalence,hard_negative_invoices
+dataset_01,General mixed economy,train,1863061798,2000,25000,177,1361,0.05444,0.0885,13775
+dataset_02,Manufacturing supply networks,train,97079796,2500,35000,230,1777,0.05077142857142857,0.092,23386
+dataset_03,Wholesale and retail networks,train,918041090,3000,40000,255,1629,0.040725,0.085,24694
+dataset_04,Services and mixed supplies,train,44731051,1800,20000,149,839,0.04195,0.08277777777777778,8990
+dataset_05,Circular network benchmark,train,1370959341,2500,30000,215,2229,0.0743,0.086,19984
+dataset_06,Multi-counterparty benchmark,train,1746408837,2200,25000,200,1774,0.07096,0.09090909090909091,16896
+dataset_07,Entity behaviour benchmark,train,457821635,2500,30000,223,1762,0.05873333333333333,0.0892,17983
+dataset_08,Mixed network activity,train,3098207563,3000,40000,262,2516,0.0629,0.08733333333333333,28542
+dataset_09,Hard-negative network environment,validation,1883103479,2500,35000,229,1373,0.039228571428571425,0.0916,25414
+dataset_10,Seasonal demand environment,validation,1662785313,3000,40000,241,1984,0.0496,0.08033333333333334,25952
+dataset_11,Unseen community and recurrence mix,test,2415672678,2500,30000,240,1596,0.0532,0.096,22134
+dataset_12,Independent shifted stress environment,test,3897499854,3500,50000,283,4258,0.08516,0.08085714285714286,30700

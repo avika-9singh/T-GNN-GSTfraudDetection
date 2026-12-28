@@ -1128,7 +1128,7 @@ def render_model_performance(dataset_id: str, settings: Dict[str, Any], artifact
     # Cross-dataset comparison table (matching prompt Section 6G)
     with st.container(border=True):
         st.markdown(
-            '<div class="gs-card-title">Model Evaluation Comparison Across Datasets (Datasets 1–6 & Combined)</div>'
+            '<div class="gs-card-title">Model Evaluation Comparison Across Datasets</div>'
             '<div class="gs-card-sub">Only completed T-GNN evaluations are shown. All metrics computed on held-out chronological test splits.</div>',
             unsafe_allow_html=True,
         )
@@ -1192,7 +1192,7 @@ def render_reports(dataset_id: str, settings: Dict[str, Any], artifacts: Dict[st
         ("Shell Entity Analysis Report", "Entity-level attributes, compliance scores, ground-truth labels, and model shell risk.", df_comp),
         ("Transaction Analysis Report", "Full GST invoice ledger with taxable values, E-Way Bill flags, and model predictions.", df_inv),
         ("Model Evaluation Report", "T-GNN architecture evaluation summary, split strategy, confusion matrices, and metrics.", pd.DataFrame([metrics.get("edge_metrics", {})]) if metrics else pd.DataFrame()),
-        ("Cross-Dataset Comparison Report", "Side-by-side comparison across Dataset 1–6 and Combined multi-dataset training.", comp_df_raw),
+        ("Cross-Dataset Comparison Report", "Side-by-side comparison across evaluated datasets and combined training.", comp_df_raw),
     ]
 
     queue = st.session_state.setdefault("generated_reports", [])
@@ -1276,7 +1276,7 @@ def render_settings(dataset_id: str, settings: Dict[str, Any], artifacts: Dict[s
         with c2:
             neo4j_uri = st.text_input("Neo4j Bolt URI (Optional)", value=settings.get("neo4j_uri", DEFAULT_SETTINGS["neo4j_uri"]))
         data_root_val = st.text_input("CSV Dataset Directory", value=settings.get("data_root", DATA_ROOT), disabled=True)
-        st.caption("Datasets are read directly from local folder `data set 6` (Dataset 1–6 only).")
+        st.caption("Datasets are discovered dynamically from `data set 6/` and `custom_datasets/` with SHA-256 deduplication.")
 
     with st.container(border=True):
         st.markdown('<div class="gs-card-title">Risk Classification Thresholds</div>', unsafe_allow_html=True)

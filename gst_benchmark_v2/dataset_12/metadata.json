@@ -1,0 +1,85 @@
+{
+  "dataset": "dataset_12",
+  "scenario": "Independent shifted stress environment",
+  "seed": 3897499854,
+  "role": "test",
+  "synthetic": true,
+  "companies": 3500,
+  "invoices": 50000,
+  "shells": 283,
+  "fraud_invoices": 4258,
+  "fraud_prevalence": 0.08516,
+  "shell_prevalence": 0.08085714285714286,
+  "start": "2026-01-01",
+  "end": "2026-12-31",
+  "parameters": {
+    "motif_probabilities": {
+      "dyad": 0.48,
+      "chain": 0.16,
+      "cycle": 0.12,
+      "star": 0.12,
+      "community": 0.12
+    },
+    "sector_focus": "Trading_Intermediary",
+    "seasonality": 0.65,
+    "repeat_preference": 0.52,
+    "latent_risk_intercept": -3.45
+  },
+  "event_counts": {
+    "dyad": {
+      "normal": 4941,
+      "fraud": 342
+    },
+    "chain": {
+      "normal": 1626,
+      "fraud": 166
+    },
+    "cycle": {
+      "normal": 1157,
+      "fraud": 126
+    },
+    "star": {
+      "normal": 1189,
+      "fraud": 116
+    },
+    "community": {
+      "normal": 1163,
+      "fraud": 136
+    }
+  },
+  "motif_invoice_counts": {
+    "dyad": {
+      "normal": 15042,
+      "fraud": 1029
+    },
+    "chain": {
+      "normal": 9680,
+      "fraud": 1034
+    },
+    "cycle": {
+      "normal": 6900,
+      "fraud": 713
+    },
+    "star": {
+      "normal": 7214,
+      "fraud": 685
+    },
+    "community": {
+      "normal": 6906,
+      "fraud": 797
+    }
+  },
+  "hard_negative_definition": "Normal edges in deliberately generated chain, cycle, star or community events.",
+  "hard_negative_invoices": 30700,
+  "sources": [
+    "CBIC-171-2022",
+    "PIB-2063943",
+    "PIB-2144036",
+    "Mehta-2022-arXiv-2208.07660"
+  ],
+  "notes": "Synthetic benchmark assumptions, not verified GST prevalence or tax-law rules. Fraud category and shell status are labels, not predictors.",
+  "sha256": {
+    "companies.csv": "f9fe5bbe60669601dedec25a179b839f84157760e05d23a568a036b7fa3db524",
+    "invoices.csv": "9d024a450175d00aa9057045a5e5991e50a1b2bb59d5dcce66f5da3d9271a944"
+  }
+}

@@ -1,0 +1,10 @@
+# Tax Pulse — Inference-Only Config (Supports unlabelled datasets, no retraining)
+mode: inference
+collection: custom
+base_model_id: ""   # Set to a compatible trained model_id from Model Registry
+eval_datasets: []
+batch_size: 2048
+k_neighbors: 10
+device: auto
+notes: "Inference-only scoring without altering model weights."
+

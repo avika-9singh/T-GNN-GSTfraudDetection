@@ -15,13 +15,12 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 from config import (
-    ALLOWED_DATASET_IDS,
     DATA_ROOT,
-    DATASET_DISPLAY_NAMES,
     FAVICON_PATH,
     LOGO_PATH,
     METRICS_DIR,
     ensure_directories,
+    format_dataset_display,
     load_settings,
 )
 from dashboard.pages import (
@@ -36,8 +35,17 @@ from dashboard.pages import (
     render_shell_entities,
     render_transaction_explorer,
 )
+from dashboard.platform_pages import (
+    render_experiment_history,
+    render_model_registry,
+    render_model_training,
+    render_platform_datasets,
+)
 from dashboard.styles import inject_css
+from dashboard.splash import render_splash_screen
 from dashboard.utils import cached_discover_datasets, cached_load_artifacts
+from discovery import scan_and_register_all
+from registry import init_db, list_datasets
 
 # ── Page Configuration ────────────────────────────────────────────────────────
 st.set_page_config(
@@ -47,13 +55,23 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# ── Cinematic 3-Second Splash Screen (Once Per Session; Zero Flash) ───────────
+# Emitted BEFORE DB/dataset initialization so the intro overlaps startup work.
+render_splash_screen()
+
 ensure_directories()
+init_db()
+if not list_datasets():
+    scan_and_register_all(include_legacy_import=True)
 inject_css()
 settings = load_settings()
 
 NAV_ITEMS = [
     ("Overview", "▦  Overview"),
     ("Dataset Management", "🗂️  Dataset Management"),
+    ("Model Training", "🚀  Model Training"),
+    ("Model Registry", "📦  Model Registry"),
+    ("Experiment History", "🧪  Experiment History"),
     ("Fraud Detection", "🛡️  Fraud Detection"),
     ("Circular Trading Networks", "🕸️  Circular Trading Networks"),
     ("Shell Entity Analysis", "🏢  Shell Entity Analysis"),
@@ -94,8 +112,28 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    # Active dataset switcher inside sidebar (synchronized with Dataset Management)
-    available_ds = cached_discover_datasets(DATA_ROOT)
+    # Active dataset switcher dynamically populated from deduplicated SQLite registry
+    # (displays Dataset 1 through Dataset 18 + Combined + ANY future unique dataset!)
+    import re
+    reg_datasets = list_datasets()
+    def _ds_sort(rec):
+        fname = os.path.basename(os.path.normpath(rec["folder_path"]))
+        m = re.match(r"^dataset_(\d+)$", fname)
+        return (0, int(m.group(1)), fname) if m else (1, 0, fname)
+    reg_datasets_sorted = sorted(reg_datasets, key=_ds_sort)
+    available_ds = [os.path.basename(os.path.normpath(d["folder_path"])) for d in reg_datasets_sorted]
+    ds_status_map = {
+        os.path.basename(os.path.normpath(d["folder_path"])): (
+            "Trained" if d.get("models_used") else "Untrained"
+        )
+        for d in reg_datasets_sorted
+    }
+    ds_role_map = {
+        os.path.basename(os.path.normpath(d["folder_path"])): d.get("role", "unassigned")
+        for d in reg_datasets_sorted
+    }
+    if not available_ds:
+        available_ds = cached_discover_datasets(DATA_ROOT)
     ds_options = available_ds + (["combined"] if len(available_ds) >= 2 else [])
     if st.session_state["active_dataset"] not in ds_options and ds_options:
         st.session_state["active_dataset"] = ds_options[0]
@@ -105,12 +143,20 @@ with st.sidebar:
         "Active Dataset",
         ds_options,
         index=current_idx,
-        format_func=lambda k: DATASET_DISPLAY_NAMES.get(k, k),
+        format_func=lambda k: format_dataset_display(k),
         key="sidebar_ds_select",
     )
     if selected_ds != st.session_state["active_dataset"]:
         st.session_state["active_dataset"] = selected_ds
         st.rerun()
+
+    if selected_ds == "combined":
+        st.caption("● Trained (Legacy 1–6) • Combined")
+    else:
+        st_lbl = ds_status_map.get(selected_ds, "Untrained")
+        rl_lbl = ds_role_map.get(selected_ds, "unassigned")
+        dot = "🟢" if st_lbl == "Trained" else "⚪"
+        st.caption(f"{dot} {st_lbl} • Role: `{rl_lbl}`")
 
     st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
 
@@ -152,7 +198,10 @@ artifacts = cached_load_artifacts(active_ds, cache_bust=mtime_bust)
 # ── Route to Active Page ──────────────────────────────────────────────────────
 page_dispatch = {
     "Overview": render_overview,
-    "Dataset Management": render_dataset_management,
+    "Dataset Management": render_platform_datasets,
+    "Model Training": render_model_training,
+    "Model Registry": render_model_registry,
+    "Experiment History": render_experiment_history,
     "Fraud Detection": render_fraud_detection,
     "Circular Trading Networks": render_circular_trading,
     "Shell Entity Analysis": render_shell_entities,

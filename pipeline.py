@@ -239,8 +239,10 @@ def train_and_evaluate_dataset(
     ensure_directories()
     logger = _setup_logger()
 
-    if dataset_id != "combined" and dataset_id not in ALLOWED_DATASET_IDS:
-        raise ValueError(f"Dataset '{dataset_id}' is not allowed. Use Datasets 1–6 or 'combined'.")
+    if dataset_id != "combined":
+        available_ds = discover_datasets(data_root)
+        if dataset_id not in available_ds:
+            raise ValueError(f"Dataset '{dataset_id}' not found in '{data_root}'. Available: {available_ds}")
 
     cfg = dict(DEFAULT_MODEL_CFG)
     cfg["epochs"] = int(epochs)
@@ -555,7 +557,7 @@ def train_and_evaluate_dataset(
 def update_comparison_summary() -> List[Dict[str, Any]]:
     """Aggregate all completed evaluation JSONs into artifacts/metrics/comparison_summary.json."""
     ensure_directories()
-    ordered_ids = ALLOWED_DATASET_IDS + ["combined"]
+    ordered_ids = discover_datasets(DATA_ROOT) + ["combined"]
     rows = []
     for ds_id in ordered_ids:
         mp = os.path.join(METRICS_DIR, f"{ds_id}_metrics.json")
@@ -597,12 +599,12 @@ def update_comparison_summary() -> List[Dict[str, Any]]:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Multi-Dataset T-GNN GST Fraud Pipeline (Datasets 1–6)")
+    parser = argparse.ArgumentParser(description="Multi-Dataset T-GNN GST Fraud Pipeline (Dynamic Discovery)")
     parser.add_argument(
         "--datasets",
         nargs="+",
-        default=ALLOWED_DATASET_IDS + ["combined"],
-        help="Dataset IDs to run (dataset_01..dataset_06 and/or combined)",
+        default=None,
+        help="Dataset IDs to run (defaults to all discovered datasets in data set 6 plus combined)",
     )
     parser.add_argument("--epochs", type=int, default=35)
     parser.add_argument("--seed", type=int, default=42)
@@ -618,7 +620,8 @@ def main():
     with open(os.path.join(METRICS_DIR, "schema_comparison.json"), "w", encoding="utf-8") as f:
         json.dump(_json_clean(schema_reports), f, indent=2)
 
-    for ds_id in args.datasets:
+    run_list = args.datasets if args.datasets else (available + ["combined"])
+    for ds_id in run_list:
         if ds_id != "combined" and ds_id not in available:
             logger.warning(f"Skipping '{ds_id}' (not found in '{DATA_ROOT}').")
             continue

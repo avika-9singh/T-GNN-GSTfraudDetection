@@ -104,11 +104,12 @@ def inject_css() -> None:
             margin-bottom: 0.85rem;
         }
         .gs-brand-logo {
-            width: 42px;
-            height: 42px;
+            width: 40px;
+            height: 40px;
+            border-radius: 9px;
             object-fit: contain;
             flex-shrink: 0;
-            filter: drop-shadow(0 2px 6px rgba(59, 130, 246, 0.35));
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
         }
         .gs-brand-icon {
             width: 36px;

@@ -1,0 +1,43 @@
+# Tax Pulse — GST Benchmark V2.1 Official Partition (Unique Canonical Folders in `data set 6`)
+# Training: dataset_07..14 | Validation: dataset_15..16 | Locked Test: dataset_17..18
+mode: fresh
+collection: gst_benchmark_v2
+train_datasets:
+  - gst_benchmark_v2::dataset_07
+  - gst_benchmark_v2::dataset_08
+  - gst_benchmark_v2::dataset_09
+  - gst_benchmark_v2::dataset_10
+  - gst_benchmark_v2::dataset_11
+  - gst_benchmark_v2::dataset_12
+  - gst_benchmark_v2::dataset_13
+  - gst_benchmark_v2::dataset_14
+val_datasets:
+  - gst_benchmark_v2::dataset_15
+  - gst_benchmark_v2::dataset_16
+
+mem_dim: 64
+time_dim: 64
+msg_dim: 64
+n_heads: 4
+emb_dim: 64
+n_layers: 2
+dropout: 0.2
+
+max_epochs: 50
+lr: 0.001
+weight_decay: 0.0001
+optimizer: adamw
+batch_size: 4096
+k_neighbors: 10
+seed: 42
+device: auto
+checkpoint_freq: 2
+
+early_stopping:
+  enabled: true
+  patience: 8
+  monitor: pr_auc
+
+is_exploratory: false
+notes: "Official GST Benchmark V2.1 training configuration (run manually when ready)."
+
