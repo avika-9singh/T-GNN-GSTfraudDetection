@@ -1,14 +1,13 @@
 """
 dashboard/styles.py — Unified TaxPulse design tokens and visual CSS theme.
 
-Fixes:
-  1. Always-visible, high-contrast sidebar collapse/expand controls compatible with
-     both Streamlit 1.66+ (`data-collapsed`) and Streamlit 1.5x (`aria-expanded`).
-  2. Dynamic main layout responding to actual sidebar collapsed/expanded state
-     (overrides inline re-resizable width, removes leftover left gap, and centers
-     content cleanly across every page and breakpoint).
-  3. Global WCAG-compliant button, dropdown, tab, and input contrast across all states
-     (eliminates dark-on-dark secondary buttons like 'View all flagged ->').
+Architecture:
+  - Strictly separated dark sidebar tokens (--tp-sb-*) scoped to [data-testid="stSidebar"]
+    and light main dashboard tokens (--tp-*) scoped to [data-testid="stMain"].
+  - Compatible with both Streamlit 1.66+ (React Aria radio/selectbox, data-collapsed)
+    and Streamlit 1.5x (BaseWeb radio/selectbox, aria-expanded).
+  - Compact CSS emission (_compact_css) prevents CommonMark code-block parsing.
+  - Zero broad global wildcard color overrides.
 
 Presentation-layer only: zero impact on T-GNN model, datasets, or backend logic.
 """
@@ -18,16 +17,14 @@ import streamlit as st
 _TAX_PULSE_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
+/* ── Design Tokens (Dark Sidebar & Light Dashboard Strictly Separated) ──── */
 :root {
+    /* Main light dashboard tokens */
     --tp-navy: #102248;
     --tp-navy-hover: #1a3366;
     --tp-navy-active: #0b1834;
     --tp-electric: #1253F2;
     --tp-electric-hover: #0e44cc;
-    --tp-sidebar-bg: #0a192f;
-    --tp-sidebar-surface: #10243e;
-    --tp-sidebar-border: #1e3554;
-    --tp-sidebar-text: #cbd5e1;
     --tp-canvas: #f4f7fb;
     --tp-card: #ffffff;
     --tp-surface-subtle: #f1f5f9;
@@ -42,23 +39,34 @@ _TAX_PULSE_CSS = """
     --tp-crimson: #b91c1c;
     --tp-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
     --tp-focus-ring: 0 0 0 3px rgba(18, 83, 242, 0.24);
+
+    /* Dark sidebar tokens */
+    --tp-sb-bg: #071C30;
+    --tp-sb-surface: #102B45;
+    --tp-sb-active-bg: #12365A;
+    --tp-sb-hover-bg: #102B45;
+    --tp-sb-text: #F1F5F9;
+    --tp-sb-text-secondary: #CBD5E1;
+    --tp-sb-text-muted: #94A3B8;
+    --tp-sb-active-text: #FFFFFF;
+    --tp-sb-accent: #3B82F6;
+    --tp-sb-divider: #233B53;
+    --tp-sb-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.42);
 }
 
 html, body, .stApp {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color-scheme: light;
     background-color: var(--tp-canvas);
-    color: var(--tp-text);
 }
 
-/* Preserve icon fonts so Material Symbols ligatures never turn into raw text */
+/* Preserve Material Symbols icon font ligatures */
 [data-testid="stIconMaterial"],
 .material-symbols-rounded,
 .material-symbols-outlined {
     font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', sans-serif !important;
 }
 
-/* Hide non-essential footer/menu while preserving sidebar header controls */
 footer, #MainMenu {
     visibility: hidden;
 }
@@ -123,7 +131,7 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     opacity: 1 !important;
 }
 
-/* Toolbar action icons (Deploy / menu) readable on light canvas */
+/* Toolbar actions (Deploy / menu) readable on light canvas */
 [data-testid="stToolbar"] button:not([data-testid="stExpandSidebarButton"]),
 [data-testid="stToolbarActionButton"] button {
     color: var(--tp-navy) !important;
@@ -137,15 +145,16 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     color: var(--tp-electric) !important;
 }
 
-/* ── 2. Sidebar & Dynamic Responsive Main Container ───────────────────────── */
-/* Supports both Streamlit 1.66+ (data-collapsed) and Streamlit 1.5x (aria-expanded) */
+/* ── 2. Dark Sidebar Surface (Strictly Scoped to [data-testid="stSidebar"]) ─ */
 [data-testid="stSidebar"] {
-    background-color: var(--tp-sidebar-bg) !important;
+    background-color: var(--tp-sb-bg) !important;
+    color: var(--tp-sb-text) !important;
+    color-scheme: dark;
     transition: width 220ms ease, min-width 220ms ease, max-width 220ms ease, flex-basis 220ms ease, transform 220ms ease !important;
 }
 [data-testid="stSidebar"][data-collapsed="false"],
 [data-testid="stSidebar"][aria-expanded="true"] {
-    border-right: 1px solid #162a45 !important;
+    border-right: 1px solid var(--tp-sb-divider) !important;
     min-width: 248px !important;
     width: 256px !important;
     max-width: 272px !important;
@@ -174,16 +183,16 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     min-height: 100vh;
 }
 
-/* Collapse button inside dark navy sidebar (always visible, not hover-only) */
+/* Collapse button inside dark sidebar (always visible, not hover-only) */
 [data-testid="stSidebarCollapseButton"] {
     visibility: visible !important;
     opacity: 1 !important;
 }
 [data-testid="stSidebarCollapseButton"] button,
 [data-testid="stSidebar"] button[aria-label="Collapse sidebar"] {
-    color: #e2e8f0 !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    color: var(--tp-sb-text) !important;
+    background-color: var(--tp-sb-surface) !important;
+    border: 1px solid var(--tp-sb-divider) !important;
     border-radius: 8px !important;
     min-width: 34px !important;
     min-height: 34px !important;
@@ -197,14 +206,14 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
 }
 [data-testid="stSidebarCollapseButton"] button:hover,
 [data-testid="stSidebar"] button[aria-label="Collapse sidebar"]:hover {
-    background: rgba(255, 255, 255, 0.18) !important;
-    border-color: rgba(255, 255, 255, 0.36) !important;
-    color: #ffffff !important;
+    background-color: var(--tp-sb-active-bg) !important;
+    border-color: var(--tp-sb-accent) !important;
+    color: var(--tp-sb-active-text) !important;
 }
 [data-testid="stSidebarCollapseButton"] button:focus-visible,
 [data-testid="stSidebar"] button[aria-label="Collapse sidebar"]:focus-visible {
     outline: none !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.45) !important;
+    box-shadow: var(--tp-sb-focus-ring) !important;
 }
 [data-testid="stSidebarCollapseButton"] button svg,
 [data-testid="stSidebarCollapseButton"] button span,
@@ -215,14 +224,316 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     opacity: 1 !important;
 }
 
-/* Main viewport panel stretches cleanly to fill available space */
+/* Sidebar typography: headings, markdown text, captions, inline code, dividers */
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] h4,
+[data-testid="stSidebar"] h5,
+[data-testid="stSidebar"] h6 {
+    color: var(--tp-sb-text) !important;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong {
+    color: var(--tp-sb-text-secondary);
+}
+[data-testid="stSidebar"] hr {
+    border-color: var(--tp-sb-divider) !important;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] span {
+    color: var(--tp-sb-text-secondary) !important;
+    font-size: 0.76rem !important;
+    line-height: 1.4 !important;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] code,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] code {
+    background-color: var(--tp-sb-surface) !important;
+    color: var(--tp-sb-text) !important;
+    border: 1px solid var(--tp-sb-divider) !important;
+    border-radius: 4px !important;
+    padding: 1px 5px !important;
+    font-size: 0.71rem !important;
+}
+
+/* Sidebar widget labels (Active Dataset, etc.) */
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+[data-testid="stSidebar"] [data-testid="stSelectbox"] > label p,
+[data-testid="stSidebar"] [data-testid="stTextInput"] > label p,
+[data-testid="stSidebar"] [data-testid="stCheckbox"] label p,
+[data-testid="stSidebar"] [data-testid="stToggle"] label p {
+    color: var(--tp-sb-text-muted) !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* Sidebar Selectbox — Streamlit 1.66+ React Aria ComboBox */
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"],
+[data-testid="stSidebar"] [data-testid="stSelectbox"] > div > div {
+    background-color: var(--tp-sb-surface) !important;
+    border: 1px solid var(--tp-sb-divider) !important;
+    border-radius: 8px !important;
+    color: var(--tp-sb-text) !important;
+    transition: border-color var(--tp-transition), box-shadow var(--tp-transition) !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="group"]:hover,
+[data-testid="stSidebar"] [data-testid="stSelectbox"] > div > div:hover {
+    border-color: var(--tp-sb-accent) !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-focus-within],
+[data-testid="stSidebar"] [data-testid="stSelectbox"] > div > div:focus-within {
+    border-color: var(--tp-sb-accent) !important;
+    box-shadow: var(--tp-sb-focus-ring) !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input {
+    background-color: transparent !important;
+    color: var(--tp-sb-text) !important;
+    -webkit-text-fill-color: var(--tp-sb-text) !important;
+    caret-color: var(--tp-sb-text) !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] input::placeholder {
+    color: var(--tp-sb-text-muted) !important;
+    opacity: 1 !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] button[aria-label="Open"],
+[data-testid="stSidebar"] [data-testid="stSelectbox"] button[aria-label="Clear selection"] {
+    background-color: transparent !important;
+    border: none !important;
+    color: var(--tp-sb-text-secondary) !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] button svg {
+    color: var(--tp-sb-text-secondary) !important;
+    fill: currentColor !important;
+}
+
+/* Sidebar Selectbox — Streamlit 1.5x BaseWeb fallback */
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+    background-color: var(--tp-sb-surface) !important;
+    border: 1px solid var(--tp-sb-divider) !important;
+    color: var(--tp-sb-text) !important;
+    border-radius: 8px !important;
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] span,
+[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] svg {
+    color: var(--tp-sb-text) !important;
+    fill: currentColor !important;
+}
+
+/* Sidebar Navigation Radio — Streamlit 1.66+ React Aria ([data-testid="stRadioOption"]) */
+[data-testid="stSidebar"] [data-testid="stRadio"] > [data-testid="stWidgetLabel"],
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+    display: none !important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stRadioGroup"],
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.22rem !important;
+}
+/* Hide native radio circle safely without hiding label markdown */
+[data-testid="stSidebar"] [data-testid="stRadioOption"] > div > div:first-child:not([data-testid="stMarkdownContainer"]),
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
+    display: none !important;
+}
+/* Default nav item state (always readable without hovering: 11.61:1 contrast) */
+[data-testid="stSidebar"] [data-testid="stRadioOption"],
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 0.56rem 0.85rem !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    border-left: 3px solid transparent !important;
+    background-color: transparent !important;
+    color: var(--tp-sb-text-secondary) !important;
+    cursor: pointer !important;
+    transition: background-color var(--tp-transition), color var(--tp-transition), border-color var(--tp-transition), box-shadow var(--tp-transition) !important;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label p {
+    color: var(--tp-sb-text-secondary) !important;
+    font-size: 0.87rem !important;
+    font-weight: 500 !important;
+    margin: 0 !important;
+    line-height: 1.35 !important;
+    transition: color var(--tp-transition) !important;
+}
+/* Hover nav item state (subtle highlight: 13.19:1 contrast) */
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover,
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-hovered="true"],
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover {
+    background-color: var(--tp-sb-hover-bg) !important;
+    color: var(--tp-sb-text) !important;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-hovered="true"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover p {
+    color: var(--tp-sb-text) !important;
+}
+/* Selected / active nav item state (12.35:1 contrast with #3B82F6 accent) */
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"],
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked),
+[data-testid="stSidebar"] [data-selected="true"] > [data-testid="stRadioOption"],
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label[data-checked="true"],
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
+    background-color: var(--tp-sb-active-bg) !important;
+    border-left: 3px solid var(--tp-sb-accent) !important;
+    color: var(--tp-sb-active-text) !important;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-selected="true"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-selected="true"] > [data-testid="stRadioOption"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label[data-checked="true"] p,
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) p {
+    color: var(--tp-sb-active-text) !important;
+    font-weight: 600 !important;
+}
+/* Focus-visible nav item state */
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:focus-visible,
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-focus-visible="true"],
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:focus-visible) {
+    outline: none !important;
+    box-shadow: var(--tp-sb-focus-ring) !important;
+}
+/* Disabled nav item state */
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-disabled="true"],
+[data-testid="stSidebar"] [data-disabled="true"] > [data-testid="stRadioOption"],
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:disabled) {
+    color: var(--tp-sb-text-muted) !important;
+    opacity: 0.62 !important;
+    cursor: not-allowed !important;
+}
+[data-testid="stSidebar"] [data-testid="stRadioOption"][data-disabled="true"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-disabled="true"] > [data-testid="stRadioOption"] [data-testid="stMarkdownContainer"] p {
+    color: var(--tp-sb-text-muted) !important;
+}
+
+/* Sidebar buttons (isolated dark styling, never affected by light dashboard buttons) */
+[data-testid="stSidebar"] .stButton > button,
+[data-testid="stSidebar"] .stDownloadButton > button {
+    background-color: var(--tp-sb-surface) !important;
+    color: var(--tp-sb-text) !important;
+    border: 1px solid var(--tp-sb-divider) !important;
+    border-radius: 8px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    transition: background-color var(--tp-transition), border-color var(--tp-transition), color var(--tp-transition) !important;
+}
+[data-testid="stSidebar"] .stButton > button:hover,
+[data-testid="stSidebar"] .stDownloadButton > button:hover {
+    background-color: var(--tp-sb-active-bg) !important;
+    border-color: var(--tp-sb-accent) !important;
+    color: var(--tp-sb-active-text) !important;
+}
+[data-testid="stSidebar"] .stButton > button:focus-visible,
+[data-testid="stSidebar"] .stDownloadButton > button:focus-visible {
+    outline: none !important;
+    box-shadow: var(--tp-sb-focus-ring) !important;
+}
+
+/* Sidebar status alerts & expanders */
+[data-testid="stSidebar"] [data-testid="stAlert"] {
+    background-color: var(--tp-sb-surface) !important;
+    color: var(--tp-sb-text) !important;
+    border: 1px solid var(--tp-sb-divider) !important;
+}
+[data-testid="stSidebar"] [data-testid="stAlert"] p {
+    color: var(--tp-sb-text) !important;
+}
+
+/* Brand header inside sidebar */
+.gs-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.2rem 0.35rem 1.0rem 0.35rem;
+    border-bottom: 1px solid var(--tp-sb-divider);
+    margin-bottom: 0.85rem;
+}
+.gs-brand-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    object-fit: contain;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+.gs-brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #1253F2 0%, #3B82F6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tp-sb-active-text) !important;
+    font-weight: 800;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.gs-brand-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--tp-sb-text) !important;
+    line-height: 1.2;
+}
+.gs-brand-sub {
+    font-size: 0.68rem;
+    color: var(--tp-sb-text-muted) !important;
+    line-height: 1.2;
+    margin-top: 2px;
+}
+
+/* Bottom sidebar user card */
+.gs-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.85rem 0.35rem 0.2rem 0.35rem;
+    border-top: 1px solid var(--tp-sb-divider);
+    margin-top: 1.2rem;
+}
+.gs-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tp-sb-active-bg);
+    border: 1.5px solid var(--tp-sb-accent);
+    color: var(--tp-sb-active-text) !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.gs-profile-name {
+    font-size: 0.80rem;
+    font-weight: 600;
+    color: var(--tp-sb-text) !important;
+    line-height: 1.2;
+}
+.gs-profile-role {
+    font-size: 0.67rem;
+    color: var(--tp-sb-text-muted) !important;
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+/* ── 3. Main Light Dashboard Layout & Responsive Centering ────────────────── */
 [data-testid="stMain"] {
     flex: 1 1 auto !important;
     min-width: 0 !important;
     width: 100% !important;
+    background-color: var(--tp-canvas);
+    color: var(--tp-text);
+    color-scheme: light;
 }
-
-/* Dynamic main content container (expanded sidebar default) */
 [data-testid="stMain"] [data-testid="stMainBlockContainer"],
 [data-testid="stAppViewContainer"] > .main .block-container {
     width: 100% !important;
@@ -232,8 +543,6 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     margin-right: auto !important;
     transition: max-width 220ms ease, padding 220ms ease !important;
 }
-
-/* When sidebar is collapsed: remove reserved gap & center smoothly */
 [data-testid="stAppViewContainer"]:has([data-testid="stSidebar"][data-collapsed="true"])
     [data-testid="stMain"] [data-testid="stMainBlockContainer"],
 [data-testid="stAppViewContainer"]:has([data-testid="stSidebar"][aria-expanded="false"])
@@ -249,7 +558,6 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     padding: 3.55rem 2.25rem 2.5rem 2.25rem !important;
 }
 
-/* Responsive adjustments for tablet & mobile */
 @media (max-width: 1024px) {
     [data-testid="stMain"] [data-testid="stMainBlockContainer"],
     [data-testid="stAppViewContainer"]:has([data-testid="stSidebar"][data-collapsed="true"])
@@ -272,161 +580,12 @@ button[data-testid="stExpandSidebarButton"]:focus-visible,
     }
 }
 
-/* Targeted sidebar text styling (no destructive wildcard override) */
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p,
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] code {
-    color: #94a3b8 !important;
-}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] > label p {
-    color: #94a3b8 !important;
-    font-size: 0.72rem !important;
-    font-weight: 600 !important;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-    background-color: var(--tp-sidebar-surface) !important;
-    border: 1px solid var(--tp-sidebar-border) !important;
-    color: #f8fafc !important;
-    border-radius: 8px !important;
-}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] span,
-[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] input,
-[data-testid="stSidebar"] [data-testid="stSelectbox"] svg {
-    color: #f8fafc !important;
-    fill: currentColor !important;
-}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] [data-baseweb="select"] > div:hover {
-    border-color: #3b82f6 !important;
-}
-
-/* Sidebar navigation radio styled as crisp dark nav links */
-[data-testid="stSidebar"] [data-testid="stRadio"] > label {
-    display: none !important;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
-    gap: 0.18rem;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label {
-    background: transparent;
-    border-radius: 8px;
-    padding: 0.54rem 0.85rem;
-    margin: 0;
-    cursor: pointer;
-    transition: background-color var(--tp-transition), color var(--tp-transition), border-color var(--tp-transition);
-    border-left: 3px solid transparent;
-    width: 100%;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover {
-    background: rgba(255, 255, 255, 0.07);
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label[data-checked="true"],
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
-    background: #123456 !important;
-    border-left: 3px solid #14b8a6 !important;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label[data-checked="true"] p,
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) p {
-    color: #ffffff !important;
-    font-weight: 600 !important;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
-    display: none !important;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label p {
-    font-size: 0.87rem !important;
-    color: var(--tp-sidebar-text);
-    margin: 0 !important;
-    line-height: 1.3;
-}
-
-/* Brand header inside sidebar */
-.gs-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0.2rem 0.35rem 1.0rem 0.35rem;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-    margin-bottom: 0.85rem;
-}
-.gs-brand-logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 9px;
-    object-fit: contain;
-    flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-}
-.gs-brand-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff !important;
-    font-weight: 800;
-    font-size: 1rem;
-    flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(13, 148, 136, 0.35);
-}
-.gs-brand-title {
-    font-size: 0.96rem;
-    font-weight: 700;
-    color: #ffffff !important;
-    line-height: 1.2;
-}
-.gs-brand-sub {
-    font-size: 0.68rem;
-    color: #94a3b8 !important;
-    line-height: 1.2;
-    margin-top: 2px;
-}
-
-/* Bottom sidebar user card */
-.gs-profile {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0.85rem 0.35rem 0.2rem 0.35rem;
-    border-top: 1px solid rgba(148, 163, 184, 0.16);
-    margin-top: 1.2rem;
-}
-.gs-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #134e4a;
-    border: 1.5px solid #14b8a6;
-    color: #ccfbf1 !important;
-    font-size: 0.72rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.gs-profile-name {
-    font-size: 0.80rem;
-    font-weight: 600;
-    color: #f8fafc !important;
-    line-height: 1.2;
-}
-.gs-profile-role {
-    font-size: 0.67rem;
-    color: #94a3b8 !important;
-    line-height: 1.2;
-    margin-top: 1px;
-}
-
-/* ── 3. Global Button & Interactive Control Contrast System ───────────────── */
-.stButton > button,
-.stDownloadButton > button,
-button[data-testid="stBaseButton-primary"],
-button[data-testid="stBaseButton-secondary"],
-button[data-testid="stBaseButton-tertiary"] {
+/* ── 4. Main Dashboard Buttons & Controls (Strictly Scoped to stMain) ─────── */
+[data-testid="stMain"] .stButton > button,
+[data-testid="stMain"] .stDownloadButton > button,
+[data-testid="stMain"] button[data-testid="stBaseButton-primary"],
+[data-testid="stMain"] button[data-testid="stBaseButton-secondary"],
+[data-testid="stMain"] button[data-testid="stBaseButton-tertiary"] {
     border-radius: 8px !important;
     font-size: 0.82rem !important;
     font-weight: 600 !important;
@@ -436,63 +595,61 @@ button[data-testid="stBaseButton-tertiary"] {
     cursor: pointer !important;
     transition: background-color var(--tp-transition), border-color var(--tp-transition), color var(--tp-transition), box-shadow var(--tp-transition), transform 120ms ease !important;
 }
-
-/* Inner spans/paragraphs always inherit parent button color */
-.stButton > button *,
-.stDownloadButton > button *,
-button[data-testid^="stBaseButton-"] * {
+[data-testid="stMain"] .stButton > button *,
+[data-testid="stMain"] .stDownloadButton > button *,
+[data-testid="stMain"] button[data-testid^="stBaseButton-"] * {
     color: inherit !important;
 }
 
-/* Primary buttons — solid TaxPulse navy with crisp white text (15.2:1 contrast) */
-.stButton > button[kind="primary"],
-.stDownloadButton > button[kind="primary"],
-button[data-testid="stBaseButton-primary"] {
+/* Primary buttons — solid TaxPulse navy with crisp white text (15.62:1) */
+[data-testid="stMain"] .stButton > button[kind="primary"],
+[data-testid="stMain"] .stDownloadButton > button[kind="primary"],
+[data-testid="stMain"] button[data-testid="stBaseButton-primary"] {
     background-color: var(--tp-navy) !important;
     border: 1px solid var(--tp-navy) !important;
     color: #ffffff !important;
     box-shadow: 0 1px 2px rgba(16, 34, 72, 0.14) !important;
 }
-.stButton > button[kind="primary"]:hover,
-.stDownloadButton > button[kind="primary"]:hover,
-button[data-testid="stBaseButton-primary"]:hover {
+[data-testid="stMain"] .stButton > button[kind="primary"]:hover,
+[data-testid="stMain"] .stDownloadButton > button[kind="primary"]:hover,
+[data-testid="stMain"] button[data-testid="stBaseButton-primary"]:hover {
     background-color: var(--tp-navy-hover) !important;
     border-color: var(--tp-navy-hover) !important;
     color: #ffffff !important;
     box-shadow: 0 3px 10px rgba(16, 34, 72, 0.22) !important;
 }
-.stButton > button[kind="primary"]:active,
-.stDownloadButton > button[kind="primary"]:active,
-button[data-testid="stBaseButton-primary"]:active {
+[data-testid="stMain"] .stButton > button[kind="primary"]:active,
+[data-testid="stMain"] .stDownloadButton > button[kind="primary"]:active,
+[data-testid="stMain"] button[data-testid="stBaseButton-primary"]:active {
     background-color: var(--tp-navy-active) !important;
     border-color: var(--tp-navy-active) !important;
     transform: translateY(0.5px);
 }
 
-/* Secondary & default buttons — crisp white bg + navy text + muted border (15.2:1 contrast) */
-.stButton > button[kind="secondary"],
-.stDownloadButton > button[kind="secondary"],
-.stButton > button:not([kind="primary"]):not([kind="tertiary"]),
-.stDownloadButton > button:not([kind="primary"]):not([kind="tertiary"]),
-button[data-testid="stBaseButton-secondary"] {
+/* Secondary & default buttons — white bg + navy text + muted border (15.62:1) */
+[data-testid="stMain"] .stButton > button[kind="secondary"],
+[data-testid="stMain"] .stDownloadButton > button[kind="secondary"],
+[data-testid="stMain"] .stButton > button:not([kind="primary"]):not([kind="tertiary"]),
+[data-testid="stMain"] .stDownloadButton > button:not([kind="primary"]):not([kind="tertiary"]),
+[data-testid="stMain"] button[data-testid="stBaseButton-secondary"] {
     background-color: var(--tp-card) !important;
     border: 1px solid var(--tp-border) !important;
     color: var(--tp-navy) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
 }
-.stButton > button[kind="secondary"]:hover,
-.stDownloadButton > button[kind="secondary"]:hover,
-.stButton > button:not([kind="primary"]):not([kind="tertiary"]):hover,
-.stDownloadButton > button:not([kind="primary"]):not([kind="tertiary"]):hover,
-button[data-testid="stBaseButton-secondary"]:hover {
+[data-testid="stMain"] .stButton > button[kind="secondary"]:hover,
+[data-testid="stMain"] .stDownloadButton > button[kind="secondary"]:hover,
+[data-testid="stMain"] .stButton > button:not([kind="primary"]):not([kind="tertiary"]):hover,
+[data-testid="stMain"] .stDownloadButton > button:not([kind="primary"]):not([kind="tertiary"]):hover,
+[data-testid="stMain"] button[data-testid="stBaseButton-secondary"]:hover {
     background-color: var(--tp-surface-hover) !important;
     border-color: var(--tp-electric) !important;
     color: var(--tp-navy) !important;
     box-shadow: 0 2px 6px rgba(18, 83, 242, 0.12) !important;
 }
-.stButton > button[kind="secondary"]:active,
-.stDownloadButton > button[kind="secondary"]:active,
-button[data-testid="stBaseButton-secondary"]:active {
+[data-testid="stMain"] .stButton > button[kind="secondary"]:active,
+[data-testid="stMain"] .stDownloadButton > button[kind="secondary"]:active,
+[data-testid="stMain"] button[data-testid="stBaseButton-secondary"]:active {
     background-color: var(--tp-surface-active) !important;
     border-color: var(--tp-electric-hover) !important;
     color: var(--tp-navy) !important;
@@ -500,30 +657,28 @@ button[data-testid="stBaseButton-secondary"]:active {
 }
 
 /* Tertiary / ghost buttons */
-button[data-testid="stBaseButton-tertiary"],
-.stButton > button[kind="tertiary"] {
+[data-testid="stMain"] button[data-testid="stBaseButton-tertiary"],
+[data-testid="stMain"] .stButton > button[kind="tertiary"] {
     background-color: transparent !important;
     border: 1px solid transparent !important;
     color: var(--tp-navy) !important;
 }
-button[data-testid="stBaseButton-tertiary"]:hover,
-.stButton > button[kind="tertiary"]:hover {
+[data-testid="stMain"] button[data-testid="stBaseButton-tertiary"]:hover,
+[data-testid="stMain"] .stButton > button[kind="tertiary"]:hover {
     background-color: var(--tp-surface-subtle) !important;
     color: var(--tp-electric) !important;
 }
 
-/* Focus-visible accessibility ring */
-.stButton > button:focus-visible,
-.stDownloadButton > button:focus-visible,
-button[data-testid^="stBaseButton-"]:focus-visible {
+/* Focus-visible & disabled states (main dashboard) */
+[data-testid="stMain"] .stButton > button:focus-visible,
+[data-testid="stMain"] .stDownloadButton > button:focus-visible,
+[data-testid="stMain"] button[data-testid^="stBaseButton-"]:focus-visible {
     outline: none !important;
     box-shadow: var(--tp-focus-ring) !important;
 }
-
-/* Disabled state — clearly muted, never confused with active */
-.stButton > button:disabled,
-.stDownloadButton > button:disabled,
-button[data-testid^="stBaseButton-"]:disabled {
+[data-testid="stMain"] .stButton > button:disabled,
+[data-testid="stMain"] .stDownloadButton > button:disabled,
+[data-testid="stMain"] button[data-testid^="stBaseButton-"]:disabled {
     background-color: var(--tp-surface-subtle) !important;
     border-color: var(--tp-border-soft) !important;
     color: #94a3b8 !important;
@@ -532,9 +687,10 @@ button[data-testid^="stBaseButton-"]:disabled {
     opacity: 0.78 !important;
 }
 
-/* Main-area inputs, selectboxes, number inputs & dropdown popovers */
+/* Main-area inputs, selectboxes & number inputs */
 [data-testid="stMain"] [data-baseweb="select"] > div,
 [data-testid="stMain"] [data-baseweb="input"] > div,
+[data-testid="stMain"] [data-testid="stSelectbox"] [role="group"],
 [data-testid="stMain"] input {
     background-color: var(--tp-card) !important;
     color: var(--tp-navy) !important;
@@ -542,17 +698,11 @@ button[data-testid^="stBaseButton-"]:disabled {
     border-radius: 8px !important;
 }
 [data-testid="stMain"] [data-baseweb="select"] span,
-[data-testid="stMain"] [data-baseweb="select"] svg {
+[data-testid="stMain"] [data-baseweb="select"] svg,
+[data-testid="stMain"] [data-testid="stSelectbox"] button[aria-label="Open"] svg {
     color: var(--tp-navy) !important;
     fill: currentColor !important;
 }
-[data-testid="stMain"] [data-baseweb="select"] > div:focus-within,
-[data-testid="stMain"] [data-baseweb="input"] > div:focus-within {
-    border-color: var(--tp-electric) !important;
-    box-shadow: var(--tp-focus-ring) !important;
-}
-
-/* Number input +/- stepper buttons */
 [data-testid="stMain"] [data-testid="stNumberInput"] button {
     background-color: var(--tp-surface-subtle) !important;
     color: var(--tp-navy) !important;
@@ -563,7 +713,32 @@ button[data-testid^="stBaseButton-"]:disabled {
     color: var(--tp-electric) !important;
 }
 
-/* Dropdown popover list */
+/* Main-area form labels */
+[data-testid="stMain"] [data-testid="stSelectbox"] > label p,
+[data-testid="stMain"] [data-testid="stTextInput"] > label p,
+[data-testid="stMain"] [data-testid="stSlider"] > label p,
+[data-testid="stMain"] [data-testid="stNumberInput"] > label p {
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+
+/* Tabs */
+[data-testid="stMain"] button[data-baseweb="tab"] {
+    color: var(--tp-text-muted) !important;
+    font-weight: 600 !important;
+    transition: color var(--tp-transition) !important;
+}
+[data-testid="stMain"] button[data-baseweb="tab"]:hover,
+[data-testid="stMain"] button[data-baseweb="tab"][aria-selected="true"] {
+    color: var(--tp-navy) !important;
+}
+[data-testid="stMain"] div[data-baseweb="tab-highlight"] {
+    background-color: var(--tp-electric) !important;
+}
+
+/* Portal dropdown popovers (rendered outside sidebar/main in React Portal) */
+[data-testid="stSelectboxVirtualDropdown"],
 [data-baseweb="popover"] ul,
 [data-baseweb="menu"],
 [role="listbox"] {
@@ -571,32 +746,23 @@ button[data-testid^="stBaseButton-"]:disabled {
     color: var(--tp-navy) !important;
     border: 1px solid var(--tp-border-soft) !important;
     border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(16, 34, 72, 0.12) !important;
 }
-[role="option"] {
+[data-testid="stSelectboxVirtualDropdown"] [role="option"],
+[role="listbox"] [role="option"] {
     color: var(--tp-navy) !important;
     background-color: var(--tp-card) !important;
 }
-[role="option"]:hover,
-[role="option"][aria-selected="true"] {
+[data-testid="stSelectboxVirtualDropdown"] [role="option"][data-hovered] [data-item-hl],
+[data-testid="stSelectboxVirtualDropdown"] [role="option"][data-focused] [data-item-hl],
+[data-testid="stSelectboxVirtualDropdown"] [role="option"]:hover,
+[role="listbox"] [role="option"]:hover,
+[role="listbox"] [role="option"][aria-selected="true"] {
     background-color: var(--tp-surface-hover) !important;
     color: var(--tp-navy) !important;
 }
 
-/* Tabs */
-button[data-baseweb="tab"] {
-    color: var(--tp-text-muted) !important;
-    font-weight: 600 !important;
-    transition: color var(--tp-transition) !important;
-}
-button[data-baseweb="tab"]:hover,
-button[data-baseweb="tab"][aria-selected="true"] {
-    color: var(--tp-navy) !important;
-}
-div[data-baseweb="tab-highlight"] {
-    background-color: var(--tp-electric) !important;
-}
-
-/* ── 4. Typography, Cards, KPIs, Tables & Badges ──────────────────────────── */
+/* ── 5. Typography, Cards, KPIs, Tables & Badges ──────────────────────────── */
 .gs-page-title {
     font-size: 1.65rem;
     font-weight: 800;
@@ -789,15 +955,6 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 .gs-ds-active {
     border: 1.5px solid var(--tp-teal) !important;
     background: #f0fdfa !important;
-}
-
-div[data-testid="stSelectbox"] > label p,
-div[data-testid="stTextInput"] > label p,
-div[data-testid="stSlider"] > label p,
-div[data-testid="stNumberInput"] > label p {
-    font-size: 0.76rem !important;
-    font-weight: 600 !important;
-    color: #475569 !important;
 }
 """
 
